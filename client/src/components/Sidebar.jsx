@@ -38,7 +38,7 @@ function Sidebar({ children }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed left-4 top-4 z-40 rounded-xl border border-[#334155] bg-[#1e293b]/90 p-2.5 text-white shadow-lg md:hidden"
+        className="fixed left-4 top-4 z-40 rounded-xl border border-[#2a3d5d] bg-[#172945]/95 p-2.5 text-[#e6eefc] shadow-lg md:hidden"
       >
         <Menu size={18} />
       </button>
@@ -48,40 +48,44 @@ function Sidebar({ children }) {
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-50 h-full w-72 border-r border-[#334155] bg-[#111d33]/95 p-5 backdrop-blur-xl transition-transform md:translate-x-0 ${
+        className={`fixed left-0 top-0 z-50 h-full w-[300px] border-r border-[#2a3d5d] bg-[#182945] p-6 text-[#e6eefc] transition-transform md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-10 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="rounded-xl bg-gradient-to-br from-[#f97316] to-[#fb923c] p-2 text-white">
-              <Sparkles size={14} />
+            <div className="rounded-2xl bg-gradient-to-br from-[#ff9a3e] to-[#ff7f1f] p-2.5 text-white shadow-[0_10px_22px_rgba(255,145,55,0.35)]">
+              <Sparkles size={15} />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-[#f97316]">Smart QR Cafe</h2>
-              <p className="text-xs text-[#94a3b8]">Admin Console</p>
+              <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-[#e6eefc]">Smart QR Cafe</h2>
+              <p className="text-[24px] font-medium leading-tight tracking-tight text-[#8ea2c1]">Admin Console</p>
             </div>
           </div>
-          <button type="button" className="md:hidden" onClick={() => setOpen(false)}>
+          <button
+            type="button"
+            className="rounded-lg p-1 text-[#9fb0c9] hover:bg-[#233757] md:hidden"
+            onClick={() => setOpen(false)}
+          >
             <X size={18} />
           </button>
         </div>
 
-        <nav className="space-y-2">
+        <nav className="space-y-3">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
+                `group flex items-center gap-3 rounded-2xl px-4 py-3 text-[26px] font-semibold leading-tight transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white shadow-lg shadow-[#f97316]/20'
-                    : 'text-[#94a3b8] hover:bg-[#273548] hover:text-white'
+                    ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
+                    : 'text-[#8da0bc] hover:bg-[#213556] hover:text-[#e9effd]'
                 }`
               }
             >
-              <Icon size={16} className="transition-transform group-hover:scale-110" />
+              <Icon size={19} className="transition-transform group-hover:scale-105" />
               {label}
             </NavLink>
           ))}
@@ -90,13 +94,13 @@ function Sidebar({ children }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="absolute bottom-5 left-5 right-5 flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/20 px-3 py-2.5 text-sm font-semibold text-red-300 transition-all hover:bg-red-500/30"
+          className="absolute bottom-6 left-6 right-6 flex items-center justify-center gap-2 rounded-2xl border border-[#b95970] bg-[#563245]/80 px-3 py-3 text-[26px] font-semibold leading-tight text-[#f0a6ac] transition-all hover:bg-[#664056]"
         >
-          <LogOut size={16} /> Logout
+          <LogOut size={19} /> Logout
         </button>
       </aside>
 
-      <main className="p-4 pt-16 md:ml-72 md:p-6">
+      <main className="p-4 pt-16 md:ml-[300px] md:p-6">
         <div className="mx-auto w-full max-w-[1200px]">{children}</div>
       </main>
     </div>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { getOrders as getOrdersApi, updateOrderStatus } from '../services/orderService';
 
 const OrderContext = createContext(null);
@@ -7,22 +7,22 @@ export const OrderProvider = ({ children }) => {
   const [currentOrder, setCurrentOrder] = useState(null);
   const [orders, setOrders] = useState([]);
 
-  const fetchOrders = async (filters = {}) => {
+  const fetchOrders = useCallback(async (filters = {}) => {
     const data = await getOrdersApi(filters);
     setOrders(data);
     return data;
-  };
+  }, []);
 
-  const updateStatus = async (orderId, status) => {
+  const updateStatus = useCallback(async (orderId, status) => {
     const updatedOrder = await updateOrderStatus(orderId, status);
     setOrders((prev) =>
       prev.map((order) => (order._id === updatedOrder._id ? updatedOrder : order))
     );
-    if (currentOrder?._id === updatedOrder._id) {
-      setCurrentOrder(updatedOrder);
-    }
+
+    setCurrentOrder((prev) => (prev?._id === updatedOrder._id ? updatedOrder : prev));
+
     return updatedOrder;
-  };
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -33,7 +33,7 @@ export const OrderProvider = ({ children }) => {
       updateStatus,
       setOrders,
     }),
-    [currentOrder, orders]
+    [currentOrder, orders, fetchOrders, updateStatus]
   );
 
   return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;
