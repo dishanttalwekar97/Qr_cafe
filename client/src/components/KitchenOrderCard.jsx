@@ -7,6 +7,9 @@ function KitchenOrderCard({ order, onStatusChange }) {
   );
 
   const late = minutesElapsed >= 10;
+  const itemCount = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+  const nextAction = order.status === 'placed' ? 'preparing' : 'ready';
+  const nextLabel = order.status === 'placed' ? 'Start Preparing' : 'Mark Ready';
 
   return (
     <motion.div
@@ -15,32 +18,49 @@ function KitchenOrderCard({ order, onStatusChange }) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="card-base p-5"
+      className="rounded-2xl border border-[#2c4262] bg-[#0d1c33] p-5 shadow-[0_15px_35px_rgba(0,0,0,0.35)]"
     >
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-3xl font-bold text-[#f97316]">Table #{order.tableNumber}</h3>
-        <span className={`text-sm font-semibold ${late ? 'text-red-400' : 'text-[#94a3b8]'}`}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs uppercase tracking-[0.12em] text-[#8ea4c8]">Table</p>
+          <h3 className="text-3xl font-bold text-[#67e8f9]">#{order.tableNumber}</h3>
+        </div>
+        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${late ? 'border-red-400/40 bg-red-500/10 text-red-300' : 'border-[#355987] bg-[#10203b] text-[#9fd8f3]'}`}>
           {minutesElapsed} min ago
         </span>
       </div>
 
-      <ul className="mb-5 space-y-2 text-lg text-white">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[#9bb2d4]">
+        <p>{order.customerName}</p>
+        <p>{itemCount} item{itemCount > 1 ? 's' : ''}</p>
+      </div>
+
+      <ul className="mb-4 space-y-2">
         {order.items.map((item, idx) => (
-          <li key={`${item.name}-${idx}`}>
-            {item.quantity} × {item.name}
+          <li key={`${item.name}-${idx}`} className="flex items-center justify-between rounded-lg border border-[#2b4468] bg-[#0c172b] px-3 py-2 text-sm text-[#e1ebff]">
+            <span>
+              <span className="font-semibold">{item.quantity} ×</span> {item.name}
+            </span>
+            <span className="font-semibold text-[#c4b5fd]">₹{item.price * item.quantity}</span>
           </li>
         ))}
       </ul>
 
-      {order.status === 'placed' ? (
-        <button type="button" className="btn-primary w-full" onClick={() => onStatusChange(order._id, 'preparing')}>
-          Start Preparing
-        </button>
-      ) : (
-        <button type="button" className="btn-primary w-full" onClick={() => onStatusChange(order._id, 'ready')}>
-          Mark Ready
-        </button>
-      )}
+      {order.instructions ? (
+        <div className="mb-4 rounded-lg border border-[#3e4f79] bg-[#1f2342] px-3 py-2 text-xs text-[#c9d1f2]">
+          Note: {order.instructions}
+        </div>
+      ) : null}
+
+      <p className="mb-4 text-right text-lg font-bold text-[#a5b4fc]">₹{order.totalPrice}</p>
+
+      <button
+        type="button"
+        className="w-full rounded-xl bg-gradient-to-r from-[#06b6d4] to-[#6366f1] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_rgba(99,102,241,0.35)] transition-all hover:brightness-105 active:scale-[0.99]"
+        onClick={() => onStatusChange(order._id, nextAction)}
+      >
+        {nextLabel}
+      </button>
     </motion.div>
   );
 }

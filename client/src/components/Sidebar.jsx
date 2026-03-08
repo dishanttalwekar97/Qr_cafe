@@ -48,18 +48,18 @@ function Sidebar({ children }) {
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-50 h-full w-[300px] border-r border-[#2a3d5d] bg-[#182945] p-6 text-[#e6eefc] transition-transform md:translate-x-0 ${
+        className={`fixed left-0 top-0 z-50 h-full w-[290px] border-r border-[#2a3d5d] bg-[#182945] p-6 text-[#e6eefc] transition-transform md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="mb-10 flex items-center justify-between">
+        <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="rounded-2xl bg-gradient-to-br from-[#ff9a3e] to-[#ff7f1f] p-2.5 text-white shadow-[0_10px_22px_rgba(255,145,55,0.35)]">
               <Sparkles size={15} />
             </div>
             <div>
-              <h2 className="text-[28px] font-semibold leading-tight tracking-tight text-[#e6eefc]">Smart QR Cafe</h2>
-              <p className="text-[24px] font-medium leading-tight tracking-tight text-[#8ea2c1]">Admin Console</p>
+              <h2 className="text-xl font-semibold leading-tight tracking-tight text-[#e6eefc]">Smart QR Cafe</h2>
+              <p className="text-sm font-medium leading-tight tracking-tight text-[#8ea2c1]">Admin Console</p>
             </div>
           </div>
           <button
@@ -71,21 +71,22 @@ function Sidebar({ children }) {
           </button>
         </div>
 
-        <nav className="space-y-3">
+        <nav className="space-y-2.5">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
+              end={to === '/admin'}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-2xl px-4 py-3 text-[26px] font-semibold leading-tight transition-all ${
+                `group flex items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-tight transition-all ${
                   isActive
                     ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
-                    : 'text-[#8da0bc] hover:bg-[#213556] hover:text-[#e9effd]'
+                    : 'text-[#c0d0ea] hover:bg-[#213556] hover:text-[#f3f7ff]'
                 }`
               }
             >
-              <Icon size={19} className="transition-transform group-hover:scale-105" />
+              <Icon size={18} className="transition-transform group-hover:scale-105" />
               {label}
             </NavLink>
           ))}
@@ -94,13 +95,13 @@ function Sidebar({ children }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="absolute bottom-6 left-6 right-6 flex items-center justify-center gap-2 rounded-2xl border border-[#b95970] bg-[#563245]/80 px-3 py-3 text-[26px] font-semibold leading-tight text-[#f0a6ac] transition-all hover:bg-[#664056]"
+          className="absolute bottom-6 left-6 right-6 flex items-center justify-center gap-2 rounded-2xl border border-[#b95970] bg-[#563245]/80 px-3 py-3 text-base font-semibold leading-tight text-[#f0a6ac] transition-all hover:bg-[#664056]"
         >
           <LogOut size={19} /> Logout
         </button>
       </aside>
 
-      <main className="p-4 pt-16 md:ml-[300px] md:p-6">
+      <main className="p-4 pt-16 md:ml-[290px] md:p-6">
         <div className="mx-auto w-full max-w-[1200px]">{children}</div>
       </main>
     </div>

@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock3, Phone, ReceiptText, UserRound } from 'lucide-react';
+import {
+  Clock3,
+  Phone,
+  ReceiptText,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  UserRound,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import Sidebar from '../../components/Sidebar';
 import { useOrder } from '../../context/OrderContext';
@@ -26,6 +34,20 @@ const actionMap = {
   preparing: { next: 'ready', label: 'Mark as ready' },
   ready: { next: 'delivered', label: 'Mark delivered' },
 };
+
+const statusPills = {
+  placed: 'border-amber-200 bg-amber-50 text-amber-700',
+  preparing: 'border-blue-200 bg-blue-50 text-blue-700',
+  ready: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  delivered: 'border-slate-200 bg-slate-100 text-slate-700',
+};
+
+const sortOptions = [
+  { key: 'newest', label: 'Newest first' },
+  { key: 'oldest', label: 'Oldest first' },
+  { key: 'highValue', label: 'Highest value' },
+  { key: 'table', label: 'Table number' },
+];
 
 const formatTimeAgo = (dateValue) => {
   const diffMs = Date.now() - new Date(dateValue).getTime();
@@ -55,9 +77,21 @@ function OrdersPage() {
   const { playAlert } = useSound();
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
-    fetchOrders();
+    const load = async () => {
+      setIsRefreshing(true);
+      try {
+        await fetchOrders();
+      } finally {
+        setIsRefreshing(false);
+      }
+    };
+
+    load();
   }, [fetchOrders]);
 
   useEffect(() => {
@@ -92,12 +126,80 @@ function OrdersPage() {
   }, [socket, setOrders, playAlert]);
 
   const filteredOrders = useMemo(
-    () =>
-      activeFilter === 'all'
-        ? orders
-        : orders.filter((order) => order.status === activeFilter),
-    [orders, activeFilter]
+    () => {
+      const statusScoped =
+        activeFilter === 'all'
+          ? orders
+          : orders.filter((order) => order.status === activeFilter);
+
+      const searched = !searchTerm.trim()
+        ? statusScoped
+        : statusScoped.filter((order) => {
+            const haystack = [
+              order.customerName,
+              order.phone,
+              order.tableNumber,
+              order.status,
+              ...(order.items || []).map((item) => item.name),
+            ]
+              .join(' ')
+              .toLowerCase();
+
+            return haystack.includes(searchTerm.trim().toLowerCase());
+          });
+
+      const sorted = [...searched];
+      sorted.sort((a, b) => {
+        if (sortBy === 'oldest') {
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        }
+        if (sortBy === 'highValue') {
+          return Number(b.totalPrice || 0) - Number(a.totalPrice || 0);
+        }
+        if (sortBy === 'table') {
+          return Number(a.tableNumber || 0) - Number(b.tableNumber || 0);
+        }
+
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+
+      return sorted;
+    },
+    [orders, activeFilter, searchTerm, sortBy]
   );
+
+  const summary = useMemo(() => {
+    const openOrders = orders.filter((order) => ['placed', 'preparing'].includes(order.status)).length;
+    const readyOrders = orders.filter((order) => order.status === 'ready').length;
+    const avgTicket = orders.length
+      ? orders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0) / orders.length
+      : 0;
+
+    const urgent = orders.filter((order) => {
+      if (!['placed', 'preparing'].includes(order.status)) {
+        return false;
+      }
+      const mins = Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000);
+      return mins >= 20;
+    }).length;
+
+    return {
+      openOrders,
+      readyOrders,
+      avgTicket,
+      urgent,
+    };
+  }, [orders]);
+
+  const refreshOrders = async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchOrders();
+      toast.success('Orders refreshed');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     if (!filteredOrders.length) {
@@ -127,11 +229,41 @@ function OrdersPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">Operations</p>
-              <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Task Dashboard</h1>
+              <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Orders Workspace</h1>
             </div>
-            <p className="rounded-full border border-[#ddd2c6] bg-[#f9f5f0] px-3 py-1 text-xs font-semibold text-[var(--text-muted)]">
-              Live orders • {orders.length}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="rounded-full border border-[#ddd2c6] bg-[#f9f5f0] px-3 py-1 text-xs font-semibold text-[var(--text-muted)]">
+                Live orders • {orders.length}
+              </p>
+              <button
+                type="button"
+                onClick={refreshOrders}
+                disabled={isRefreshing}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#ddd2c6] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition-all hover:bg-[#f7f2ec] disabled:opacity-60"
+              >
+                <RefreshCw size={12} className={isRefreshing ? 'animate-spin' : ''} />
+                Refresh
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-2xl border border-[#ebe2d8] bg-[#fffaf5] p-4">
+            <p className="text-xs uppercase tracking-[0.1em] text-[var(--text-muted)]">Open Orders</p>
+            <p className="mt-1 text-2xl font-semibold text-[#4f65d5]">{summary.openOrders}</p>
+          </div>
+          <div className="rounded-2xl border border-[#ebe2d8] bg-[#fffaf5] p-4">
+            <p className="text-xs uppercase tracking-[0.1em] text-[var(--text-muted)]">Ready Dispatch</p>
+            <p className="mt-1 text-2xl font-semibold text-[#10b981]">{summary.readyOrders}</p>
+          </div>
+          <div className="rounded-2xl border border-[#ebe2d8] bg-[#fffaf5] p-4">
+            <p className="text-xs uppercase tracking-[0.1em] text-[var(--text-muted)]">Urgent (20m+)</p>
+            <p className="mt-1 text-2xl font-semibold text-[#ef4444]">{summary.urgent}</p>
+          </div>
+          <div className="rounded-2xl border border-[#ebe2d8] bg-[#fffaf5] p-4">
+            <p className="text-xs uppercase tracking-[0.1em] text-[var(--text-muted)]">Avg Ticket</p>
+            <p className="mt-1 text-2xl font-semibold text-[#f59e0b]">{formatCurrency(summary.avgTicket)}</p>
           </div>
         </div>
 
@@ -162,6 +294,34 @@ function OrdersPage() {
               })}
             </div>
 
+            <div className="mb-3 space-y-2">
+              <label className="relative block">
+                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#97a0b0]" />
+                <input
+                  type="text"
+                  placeholder="Search by table, customer, item..."
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="w-full rounded-xl border border-[#e2d8cc] bg-white py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] outline-none focus:border-[#b9a68d]"
+                />
+              </label>
+
+              <label className="flex items-center gap-2 rounded-xl border border-[#e2d8cc] bg-white px-3 py-2 text-sm text-[var(--text-muted)]">
+                <SlidersHorizontal size={14} />
+                <select
+                  value={sortBy}
+                  onChange={(event) => setSortBy(event.target.value)}
+                  className="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none"
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
             <div className="hide-scrollbar max-h-[410px] space-y-2 overflow-y-auto pr-1">
               {filteredOrders.map((order) => {
                 const active = selectedOrderId === order._id;
@@ -180,16 +340,19 @@ function OrdersPage() {
                       <p className="text-lg font-semibold text-[var(--text-primary)]">Order #{order._id.slice(-4)}</p>
                       <p className="text-lg font-bold text-[var(--accent)]">{formatCurrency(order.totalPrice)}</p>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span>Table #{order.tableNumber}</span>
+                    <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-muted)]">
+                      <span>Table #{order.tableNumber} • {order.customerName}</span>
                       <span>{formatTimeAgo(order.createdAt)}</span>
                     </div>
+                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusPills[order.status] || statusPills.placed}`}>
+                      {order.status}
+                    </span>
                   </button>
                 );
               })}
               {!filteredOrders.length && (
                 <div className="rounded-2xl border border-dashed border-[#ddd2c6] bg-[#fbf8f4] px-3 py-6 text-center text-sm text-[var(--text-muted)]">
-                  No orders in this state yet.
+                  {isRefreshing ? 'Loading orders...' : 'No orders in this view yet.'}
                 </div>
               )}
             </div>
@@ -222,10 +385,10 @@ function OrdersPage() {
                       <p className="text-2xl font-semibold text-[#4254b9]">
                         {selectedOrder.status[0].toUpperCase() + selectedOrder.status.slice(1)}
                       </p>
-                      <p className="text-sm text-[var(--text-muted)]">Order execution starts automatically</p>
+                      <p className="text-sm text-[var(--text-muted)]">Order #{selectedOrder._id.slice(-6)} • Live execution flow</p>
                     </div>
                   </div>
-                  <p className="text-sm text-[var(--text-muted)]">Manager · Anna</p>
+                  <p className="text-sm text-[var(--text-muted)]">Operator Console</p>
                 </div>
 
                 <div className="mb-4 rounded-2xl border border-[#ebe2d8] bg-white p-4">

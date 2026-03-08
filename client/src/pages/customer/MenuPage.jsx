@@ -129,7 +129,7 @@ function MenuPage() {
           <p className="mt-6 text-sm text-[var(--text-muted)]">Loading menu...</p>
         ) : (
           <motion.div
-            className="mt-2 grid grid-cols-2 gap-4 md:grid-cols-3"
+            className="mt-2 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3"
             variants={{
               hidden: {},
               show: { transition: { staggerChildren: 0.05 } },
