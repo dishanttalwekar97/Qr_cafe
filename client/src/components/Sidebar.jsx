@@ -76,12 +76,13 @@ function Sidebar({ children }) {
             <NavLink
               key={to}
               to={to}
+              end={to === '/admin'}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 `group flex items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-tight transition-all ${
                   isActive
                     ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
-                    : 'text-[#8da0bc] hover:bg-[#213556] hover:text-[#e9effd]'
+                    : 'text-[#c0d0ea] hover:bg-[#213556] hover:text-[#f3f7ff]'
                 }`
               }
             >
