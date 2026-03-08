@@ -67,6 +67,11 @@ function KitchenDisplayPage() {
     [orders]
   );
 
+  const totalRevenue = useMemo(
+    () => orders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0),
+    [orders]
+  );
+
   const handleStatusChange = async (orderId, status) => {
     try {
       const updated = await updateOrderStatus(orderId, status);
@@ -81,16 +86,42 @@ function KitchenDisplayPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] px-4 py-5 text-white md:px-6">
-      <header className="mb-5 flex items-center justify-between rounded-2xl border border-[#334155] bg-[#1e293b] px-5 py-4">
-        <h1 className="text-3xl font-semibold">Kitchen Display</h1>
-        <p className="text-xl font-bold text-[#f97316]">{now.toLocaleTimeString()}</p>
+    <div className="min-h-screen bg-[radial-gradient(circle_at_10%_10%,rgba(34,211,238,0.15),transparent_34%),radial-gradient(circle_at_90%_0%,rgba(139,92,246,0.14),transparent_34%),#070b16] px-4 py-5 text-[#e6ecff] md:px-6">
+      <header className="mb-5 rounded-2xl border border-[#2a3552] bg-[#0f1628]/95 px-5 py-4 shadow-[0_15px_35px_rgba(0,0,0,0.35)]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8ba0c5]">Operations</p>
+            <h1 className="text-3xl font-semibold">Kitchen Command Center</h1>
+          </div>
+          <p className="rounded-xl border border-[#31507f] bg-[#10203b] px-4 py-2 text-xl font-bold text-[#6ee7ff] shadow-[0_0_20px_rgba(34,211,238,0.2)]">
+            {now.toLocaleTimeString()}
+          </p>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
+            <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">New Orders</p>
+            <p className="mt-1 text-2xl font-semibold text-[#a5b4fc]">{placedOrders.length}</p>
+          </div>
+          <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
+            <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">Preparing</p>
+            <p className="mt-1 text-2xl font-semibold text-[#67e8f9]">{preparingOrders.length}</p>
+          </div>
+          <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
+            <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">Active Revenue</p>
+            <p className="mt-1 text-2xl font-semibold text-[#c4b5fd]">₹{totalRevenue}</p>
+          </div>
+        </div>
       </header>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <section className="card-base p-4">
-          <h2 className="mb-4 text-xl font-semibold text-yellow-300">NEW ORDERS</h2>
-          <div className="space-y-4">
+        <section className="rounded-2xl border border-[#2a3552] bg-[#0f1628]/95 p-4 shadow-[0_15px_35px_rgba(0,0,0,0.35)]">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-[#a5b4fc]">NEW ORDERS</h2>
+            <span className="rounded-full border border-[#4f4a85] bg-[#252442] px-3 py-1 text-xs font-semibold text-[#c4b5fd]">
+              {placedOrders.length}
+            </span>
+          </div>
+          <div className="hide-scrollbar max-h-[65vh] space-y-4 overflow-y-auto pr-1">
             <AnimatePresence>
               {placedOrders.map((order) => (
                 <KitchenOrderCard
@@ -100,12 +131,22 @@ function KitchenDisplayPage() {
                 />
               ))}
             </AnimatePresence>
+            {!placedOrders.length && (
+              <div className="rounded-xl border border-dashed border-[#314a71] bg-[#0d1c33] px-4 py-8 text-center text-sm text-[#97accc]">
+                No new orders right now.
+              </div>
+            )}
           </div>
         </section>
 
-        <section className="card-base p-4">
-          <h2 className="mb-4 text-xl font-semibold text-blue-300">PREPARING</h2>
-          <div className="space-y-4">
+        <section className="rounded-2xl border border-[#2a3552] bg-[#0f1628]/95 p-4 shadow-[0_15px_35px_rgba(0,0,0,0.35)]">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-[#67e8f9]">PREPARING</h2>
+            <span className="rounded-full border border-[#31507f] bg-[#10203b] px-3 py-1 text-xs font-semibold text-[#67e8f9]">
+              {preparingOrders.length}
+            </span>
+          </div>
+          <div className="hide-scrollbar max-h-[65vh] space-y-4 overflow-y-auto pr-1">
             <AnimatePresence>
               {preparingOrders.map((order) => (
                 <KitchenOrderCard
@@ -115,6 +156,11 @@ function KitchenDisplayPage() {
                 />
               ))}
             </AnimatePresence>
+            {!preparingOrders.length && (
+              <div className="rounded-xl border border-dashed border-[#314a71] bg-[#0d1c33] px-4 py-8 text-center text-sm text-[#97accc]">
+                No orders are currently being prepared.
+              </div>
+            )}
           </div>
         </section>
       </div>

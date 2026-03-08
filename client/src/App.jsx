@@ -65,6 +65,7 @@ function App() {
       />
 
       <Route path="/kitchen" element={<KitchenDisplayPage />} />
+      <Route path="/kitchenv" element={<Navigate to="/kitchen" replace />} />
       <Route path="*" element={<Navigate to="/table/1" replace />} />
     </Routes>
   );
