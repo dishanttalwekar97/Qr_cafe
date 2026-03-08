@@ -1,0 +1,58 @@
+import api from './api';
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+
+const toAbsoluteImageUrl = (image) => {
+  if (!image) return '';
+
+  const isAlreadyAbsolute =
+    image.startsWith('http://') ||
+    image.startsWith('https://') ||
+    image.startsWith('//') ||
+    image.startsWith('data:') ||
+    image.startsWith('blob:');
+
+  if (isAlreadyAbsolute) return image;
+
+  return `${API_BASE_URL}${image.startsWith('/') ? image : `/${image}`}`;
+};
+
+const normalizeMenuItem = (item) => ({
+  ...item,
+  image: toAbsoluteImageUrl(item.image),
+});
+
+export const getMenu = async () => {
+  const { data } = await api.get('/api/menu');
+  return data.map(normalizeMenuItem);
+};
+
+export const getAllMenu = async () => {
+  const { data } = await api.get('/api/menu/all');
+  return data.map(normalizeMenuItem);
+};
+
+export const createMenuItem = async (formData) => {
+  const { data } = await api.post('/api/menu', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return normalizeMenuItem(data);
+};
+
+export const updateMenuItem = async (id, payload) => {
+  const isFormData = payload instanceof FormData;
+  const { data } = await api.put(`/api/menu/${id}`, payload, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
+  });
+  return normalizeMenuItem(data);
+};
+
+export const deleteMenuItem = async (id) => {
+  const { data } = await api.delete(`/api/menu/${id}`);
+  return data;
+};
+
+export const toggleAvailability = async (id, available) => {
+  const { data } = await api.put(`/api/menu/${id}`, { available });
+  return normalizeMenuItem(data);
+};

@@ -1,0 +1,99 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #f4f1ed;
+  --bg-card: #ffffff;
+  --bg-elevated: #f8f4ef;
+  --accent: #5a3214;
+  --accent-soft: #7b4b28;
+  --text-primary: #1f1a16;
+  --text-muted: #8b8176;
+  --border: #e7ddd2;
+  --success: #22c55e;
+  --warning: #eab308;
+  --danger: #ef4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+*::selection {
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
+  color: #fff8f2;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(122, 72, 39, 0.08), transparent 30%),
+    radial-gradient(circle at 90% 0%, rgba(214, 188, 161, 0.18), transparent 35%);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@layer components {
+  .card-base {
+    @apply rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] shadow-[0_8px_30px_rgba(58,42,29,0.08)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-elevated)];
+  }
+
+  .btn-primary {
+    @apply rounded-xl bg-[var(--accent)] px-6 py-3 font-bold text-[#fffaf5] shadow-lg shadow-[#5a3214]/20 transition-all hover:bg-[var(--accent-soft)] active:scale-95;
+  }
+
+  .btn-ghost {
+    @apply rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-2.5 font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-elevated)];
+  }
+
+  .input-base {
+    @apply w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-all focus:border-[var(--accent-soft)] focus:ring-2 focus:ring-[#7b4b28]/20;
+  }
+
+  .page-shell {
+    @apply min-h-screen text-[var(--text-primary)];
+  }
+
+  .section-title {
+    @apply text-2xl font-semibold tracking-tight text-[var(--text-primary)];
+  }
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #eee6dd;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c6b8a8;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #af9f8e;
+}

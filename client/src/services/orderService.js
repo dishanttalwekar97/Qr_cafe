@@ -1,0 +1,26 @@
+import api from './api';
+
+export const placeOrder = async (payload) => {
+  const { data } = await api.post('/api/orders', payload);
+  return data;
+};
+
+export const getOrders = async (filters = {}) => {
+  const { data } = await api.get('/api/orders', { params: filters });
+  return data;
+};
+
+export const getKitchenOrders = async () => {
+  const { data } = await api.get('/api/orders/kitchen/live');
+  return data;
+};
+
+export const getOrderById = async (id) => {
+  const { data } = await api.get(`/api/orders/${id}`);
+  return data;
+};
+
+export const updateOrderStatus = async (id, status) => {
+  const { data } = await api.put(`/api/orders/${id}/status`, { status });
+  return data;
+};

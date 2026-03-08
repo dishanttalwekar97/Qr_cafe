@@ -1,0 +1,78 @@
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const dotenv = require('dotenv');
+const { Server } = require('socket.io');
+
+const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const menuRoutes = require('./routes/menuRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const tableRoutes = require('./routes/tableRoutes');
+const socketHandler = require('./socket/socketHandler');
+
+dotenv.config();
+
+const app = express();
+const server = http.createServer(app);
+
+connectDB();
+
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    credentials: true,
+  })
+);
+app.use(express.json());
+app.use(morgan('dev'));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/menu', menuRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/tables', tableRoutes);
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, message: 'Smart QR Cafe API is running.' });
+});
+
+app.use((req, _res, next) => {
+  const error = new Error(`Route not found: ${req.originalUrl}`);
+  error.statusCode = 404;
+  next(error);
+});
+
+app.use((err, _req, res, _next) => {
+  const statusCode = err.statusCode || 500;
+  const message = err.message || 'Internal server error';
+
+  if (process.env.NODE_ENV !== 'production') {
+    // eslint-disable-next-line no-console
+    console.error(err);
+  }
+
+  res.status(statusCode).json({
+    message,
+    ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
+  });
+});
+
+const PORT = Number(process.env.PORT) || 5000;
+
+server.listen(PORT, () => {
+  const io = new Server(server, {
+    cors: {
+      origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+      credentials: true,
+    },
+  });
+
+  app.set('io', io);
+  socketHandler(io);
+
+  // eslint-disable-next-line no-console
+  console.log(`✅ Server running on port ${PORT}`);
+});
