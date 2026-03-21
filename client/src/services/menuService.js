@@ -32,17 +32,20 @@ export const getAllMenu = async () => {
   return data.map(normalizeMenuItem);
 };
 
-export const createMenuItem = async (formData) => {
-  const { data } = await api.post('/api/menu', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+export const createMenuItem = async (payload) => {
+  // Handle both FormData (legacy) and JSON payloads
+  const isFormData = payload instanceof FormData;
+  const { data } = await api.post('/api/menu', payload, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : { 'Content-Type': 'application/json' },
   });
   return normalizeMenuItem(data);
 };
 
 export const updateMenuItem = async (id, payload) => {
+  // Handle both FormData (legacy) and JSON payloads
   const isFormData = payload instanceof FormData;
   const { data } = await api.put(`/api/menu/${id}`, payload, {
-    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : { 'Content-Type': 'application/json' },
   });
   return normalizeMenuItem(data);
 };
