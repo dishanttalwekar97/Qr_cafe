@@ -19,11 +19,26 @@ const initialForm = {
   image: null,
 };
 
+// Helper function to convert File to base64
+const fileToBase64 = (file) => {
+  return new Promise((resolve, reject) => {
+    if (!file) {
+      resolve('');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
 function MenuManagerPage() {
   const [items, setItems] = useState([]);
   const [editingItem, setEditingItem] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [preview, setPreview] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const loadItems = async () => {
     const data = await getAllMenu();
@@ -42,25 +57,36 @@ function MenuManagerPage() {
 
   const submitForm = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
 
-    const fd = new FormData();
-    fd.append('name', form.name);
-    fd.append('category', form.category);
-    fd.append('description', form.description);
-    fd.append('price', form.price);
-    fd.append('available', form.available);
-    if (form.image) fd.append('image', form.image);
+    try {
+      // Convert image to base64 if present
+      const imageBase64 = await fileToBase64(form.image);
 
-    if (editingItem) {
-      await updateMenuItem(editingItem._id, fd);
-      toast.success('Menu item updated');
-    } else {
-      await createMenuItem(fd);
-      toast.success('Menu item created');
+      const payload = {
+        name: form.name,
+        category: form.category,
+        description: form.description,
+        price: form.price,
+        available: form.available,
+        ...(imageBase64 && { imageBase64 }),
+      };
+
+      if (editingItem) {
+        await updateMenuItem(editingItem._id, payload);
+        toast.success('Menu item updated');
+      } else {
+        await createMenuItem(payload);
+        toast.success('Menu item created');
+      }
+
+      resetForm();
+      await loadItems();
+    } catch (error) {
+      toast.error(error.message || 'Failed to save item');
+    } finally {
+      setIsLoading(false);
     }
-
-    resetForm();
-    loadItems();
   };
 
   const handleEdit = (item) => {
@@ -204,8 +230,8 @@ function MenuManagerPage() {
               <img src={preview} alt="Preview" className="h-32 w-full rounded-xl object-cover" />
             )}
 
-            <button type="submit" className="btn-primary w-full">
-              {editingItem ? 'Update Item' : 'Create Item'}
+            <button type="submit" className="btn-primary w-full" disabled={isLoading}>
+              {isLoading ? 'Saving...' : editingItem ? 'Update Item' : 'Create Item'}
             </button>
 
             {editingItem && (

@@ -20,12 +20,21 @@ const getAllMenu = async (_req, res, next) => {
 
 const createMenuItem = async (req, res, next) => {
   try {
-    const { name, description, category, price, available } = req.body;
+    const { name, description, category, price, available, imageBase64 } = req.body;
 
     if (!name || !category || price === undefined) {
       return res
         .status(400)
         .json({ message: 'Name, category, and price are required.' });
+    }
+
+    // Support both base64 images and file uploads
+    let imageData = '';
+    if (imageBase64) {
+      imageData = imageBase64;
+    } else if (req.file) {
+      const buffer = req.file.buffer;
+      imageData = `data:${req.file.mimetype};base64,${buffer.toString('base64')}`;
     }
 
     const newItem = await MenuItem.create({
@@ -34,7 +43,7 @@ const createMenuItem = async (req, res, next) => {
       category,
       price: Number(price),
       available: available === undefined ? true : available === 'true' || available === true,
-      image: req.file ? `/uploads/${req.file.filename}` : '',
+      image: imageData,
     });
 
     return res.status(201).json(newItem);
@@ -56,8 +65,13 @@ const updateMenuItem = async (req, res, next) => {
       updates.available = updates.available === 'true' || updates.available === true;
     }
 
-    if (req.file) {
-      updates.image = `/uploads/${req.file.filename}`;
+    // Support both base64 images and file uploads
+    if (updates.imageBase64) {
+      updates.image = updates.imageBase64;
+      delete updates.imageBase64;
+    } else if (req.file) {
+      const buffer = req.file.buffer;
+      updates.image = `data:${req.file.mimetype};base64,${buffer.toString('base64')}`;
     }
 
     const updated = await MenuItem.findByIdAndUpdate(id, updates, {
