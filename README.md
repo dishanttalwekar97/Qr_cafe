@@ -115,6 +115,7 @@ FRONTEND_URL=http://localhost:5173
 NODE_ENV=development
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=admin123
+ADMIN_BOOTSTRAP_ON_START=true
 ```
 
 `client/.env`
@@ -137,6 +138,30 @@ Seed creates:
 	- Defaults to `admin` / `admin123` if env vars are not set
 - 12 menu items across categories
 - 3 tables with QR codes
+
+### Reset/create admin credentials safely (no data wipe)
+
+If you get `Invalid username or password` on a deployed environment (e.g., Render),
+set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in backend environment variables and run:
+
+```bash
+cd server
+npm run create-admin
+```
+
+This command creates the admin if missing, or resets that admin password if it exists.
+It does **not** delete menu, orders, or tables.
+
+### Render free plan (no Shell) recovery
+
+If your Render plan does not provide Shell access:
+
+1. Set backend env vars in Render:
+	- `ADMIN_USERNAME`
+	- `ADMIN_PASSWORD`
+	- `ADMIN_BOOTSTRAP_ON_START=true`
+2. Trigger **Manual Deploy → Deploy latest commit** (or restart service).
+3. On startup, backend auto-creates/updates the admin account using those env vars.
 
 ### 5) Run backend
 

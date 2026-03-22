@@ -20,8 +20,13 @@ function LoginPage() {
       setLoading(true);
       await login(form);
       navigate(redirectTo, { replace: true });
-    } catch {
-      toast.error('Invalid username or password');
+    } catch (error) {
+      const backendMessage = error?.response?.data?.message;
+      const fallbackMessage = error?.response
+        ? 'Invalid username or password'
+        : 'Cannot reach server. Please check backend URL and deployment status.';
+
+      toast.error(backendMessage || fallbackMessage);
     } finally {
       setLoading(false);
     }
