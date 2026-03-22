@@ -1,4 +1,32 @@
+const fs = require('fs');
+const path = require('path');
 const MenuItem = require('../models/MenuItem');
+
+const toPublicUploadPath = (filePath = '') => {
+  const normalizedPath = String(filePath).replace(/\\/g, '/');
+  const uploadsSegment = '/uploads/';
+  const segmentIndex = normalizedPath.lastIndexOf(uploadsSegment);
+
+  if (segmentIndex === -1) {
+    return '';
+  }
+
+  return normalizedPath.slice(segmentIndex);
+};
+
+const isLocalUploadPath = (value = '') =>
+  typeof value === 'string' && value.startsWith('/uploads/');
+
+const deleteLocalUploadIfExists = async (publicPath = '') => {
+  if (!isLocalUploadPath(publicPath)) {
+    return;
+  }
+
+  const relativeUploadPath = publicPath.replace(/^\/+/, '');
+  const absoluteUploadPath = path.join(__dirname, '..', relativeUploadPath);
+
+  await fs.promises.unlink(absoluteUploadPath).catch(() => {});
+};
 
 const getMenu = async (_req, res, next) => {
   try {
@@ -28,14 +56,7 @@ const createMenuItem = async (req, res, next) => {
         .json({ message: 'Name, category, and price are required.' });
     }
 
-    // Support both base64 images and file uploads
-    let imageData = '';
-    if (imageBase64) {
-      imageData = imageBase64;
-    } else if (req.file) {
-      const buffer = req.file.buffer;
-      imageData = `data:${req.file.mimetype};base64,${buffer.toString('base64')}`;
-    }
+    const imageData = req.file ? toPublicUploadPath(req.file.path) : imageBase64 || '';
 
     const newItem = await MenuItem.create({
       name,
@@ -55,6 +76,12 @@ const createMenuItem = async (req, res, next) => {
 const updateMenuItem = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const existingItem = await MenuItem.findById(id);
+
+    if (!existingItem) {
+      return res.status(404).json({ message: 'Menu item not found.' });
+    }
+
     const updates = { ...req.body };
 
     if (updates.price !== undefined) {
@@ -65,26 +92,32 @@ const updateMenuItem = async (req, res, next) => {
       updates.available = updates.available === 'true' || updates.available === true;
     }
 
-    // Support both base64 images and file uploads
-    if (updates.imageBase64) {
-      updates.image = updates.imageBase64;
-      delete updates.imageBase64;
-    } else if (req.file) {
-      const buffer = req.file.buffer;
-      updates.image = `data:${req.file.mimetype};base64,${buffer.toString('base64')}`;
+    let nextImage = existingItem.image;
+
+    if (req.file) {
+      nextImage = toPublicUploadPath(req.file.path);
+    } else if (updates.imageBase64) {
+      nextImage = updates.imageBase64;
     }
+
+    delete updates.imageBase64;
+    updates.image = nextImage;
 
     const updated = await MenuItem.findByIdAndUpdate(id, updates, {
       new: true,
       runValidators: true,
     });
 
-    if (!updated) {
-      return res.status(404).json({ message: 'Menu item not found.' });
+    if (req.file && isLocalUploadPath(existingItem.image) && existingItem.image !== updated.image) {
+      await deleteLocalUploadIfExists(existingItem.image);
     }
 
     return res.json(updated);
   } catch (error) {
+    if (req.file) {
+      await deleteLocalUploadIfExists(toPublicUploadPath(req.file.path));
+    }
+
     next(error);
   }
 };
@@ -96,6 +129,10 @@ const deleteMenuItem = async (req, res, next) => {
 
     if (!deleted) {
       return res.status(404).json({ message: 'Menu item not found.' });
+    }
+
+    if (isLocalUploadPath(deleted.image)) {
+      await deleteLocalUploadIfExists(deleted.image);
     }
 
     return res.json({ message: 'Menu item deleted successfully.' });

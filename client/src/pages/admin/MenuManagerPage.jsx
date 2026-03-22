@@ -19,19 +19,7 @@ const initialForm = {
   image: null,
 };
 
-// Helper function to convert File to base64
-const fileToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    if (!file) {
-      resolve('');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-};
+const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 
 function MenuManagerPage() {
   const [items, setItems] = useState([]);
@@ -57,20 +45,25 @@ function MenuManagerPage() {
 
   const submitForm = async (e) => {
     e.preventDefault();
+
+    if (form.image && form.image.size > MAX_IMAGE_SIZE_BYTES) {
+      toast.error('Image too large. Please upload an image under 2MB.');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      // Convert image to base64 if present
-      const imageBase64 = await fileToBase64(form.image);
+      const payload = new FormData();
+      payload.append('name', form.name);
+      payload.append('category', form.category);
+      payload.append('description', form.description);
+      payload.append('price', String(form.price));
+      payload.append('available', String(form.available));
 
-      const payload = {
-        name: form.name,
-        category: form.category,
-        description: form.description,
-        price: form.price,
-        available: form.available,
-        ...(imageBase64 && { imageBase64 }),
-      };
+      if (form.image) {
+        payload.append('image', form.image);
+      }
 
       if (editingItem) {
         await updateMenuItem(editingItem._id, payload);
@@ -220,6 +213,15 @@ function MenuManagerPage() {
                 className="mt-2 block w-full text-sm text-[#94a3b8]"
                 onChange={(e) => {
                   const file = e.target.files?.[0] || null;
+
+                  if (file && file.size > MAX_IMAGE_SIZE_BYTES) {
+                    toast.error('Image too large. Please upload an image under 2MB.');
+                    e.target.value = '';
+                    setForm((prev) => ({ ...prev, image: null }));
+                    setPreview(editingItem?.image || '');
+                    return;
+                  }
+
                   setForm((prev) => ({ ...prev, image: file }));
                   setPreview(file ? URL.createObjectURL(file) : editingItem?.image || '');
                 }}
