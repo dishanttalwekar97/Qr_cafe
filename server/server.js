@@ -26,8 +26,10 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(morgan('dev'));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/menu', menuRoutes);
@@ -45,6 +47,23 @@ app.use((req, _res, next) => {
 });
 
 app.use((err, _req, res, _next) => {
+  if (err?.name === 'MulterError' && err?.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({
+      message: 'Uploaded image is too large. Please choose a smaller image (recommended under 2MB).',
+    });
+  }
+
+  if (err?.message === 'Only image files are allowed.') {
+    return res.status(400).json({ message: err.message });
+  }
+
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({
+      message:
+        'Uploaded image is too large. Please choose a smaller image (recommended under 2MB).',
+    });
+  }
+
   const statusCode = err.statusCode || 500;
   const message = err.message || 'Internal server error';
 
