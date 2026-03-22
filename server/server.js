@@ -7,6 +7,7 @@ const dotenv = require('dotenv');
 const { Server } = require('socket.io');
 
 const connectDB = require('./config/db');
+const bootstrapAdminOnStart = require('./utils/bootstrapAdmin');
 const authRoutes = require('./routes/authRoutes');
 const menuRoutes = require('./routes/menuRoutes');
 const orderRoutes = require('./routes/orderRoutes');
@@ -17,8 +18,6 @@ dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
-
-connectDB();
 
 app.use(
   cors({
@@ -80,17 +79,24 @@ app.use((err, _req, res, _next) => {
 
 const PORT = Number(process.env.PORT) || 5000;
 
-server.listen(PORT, () => {
-  const io = new Server(server, {
-    cors: {
-      origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-      credentials: true,
-    },
+const startServer = async () => {
+  await connectDB();
+  await bootstrapAdminOnStart();
+
+  server.listen(PORT, () => {
+    const io = new Server(server, {
+      cors: {
+        origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+        credentials: true,
+      },
+    });
+
+    app.set('io', io);
+    socketHandler(io);
+
+    // eslint-disable-next-line no-console
+    console.log(`✅ Server running on port ${PORT}`);
   });
+};
 
-  app.set('io', io);
-  socketHandler(io);
-
-  // eslint-disable-next-line no-console
-  console.log(`✅ Server running on port ${PORT}`);
-});
+startServer();

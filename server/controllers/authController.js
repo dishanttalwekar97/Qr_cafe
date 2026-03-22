@@ -6,11 +6,34 @@ const generateToken = (adminId) => {
   return jwt.sign({ id: adminId }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
+const loginWithEnvFallback = async ({ normalizedUsername, password }) => {
+  const envUsername = String(process.env.ADMIN_USERNAME || '').trim();
+  const envPassword = process.env.ADMIN_PASSWORD || '';
+
+  if (!envUsername || !envPassword) {
+    return null;
+  }
+
+  if (normalizedUsername !== envUsername || password !== envPassword) {
+    return null;
+  }
+
+  const hashedPassword = await bcrypt.hash(envPassword, 10);
+  const admin = await Admin.findOneAndUpdate(
+    { username: envUsername },
+    { username: envUsername, password: hashedPassword },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  );
+
+  return admin;
+};
+
 const register = async (req, res, next) => {
   try {
     const { username, password } = req.body;
+    const normalizedUsername = String(username || '').trim();
 
-    if (!username || !password) {
+    if (!normalizedUsername || !password) {
       return res
         .status(400)
         .json({ message: 'Username and password are required.' });
@@ -25,7 +48,7 @@ const register = async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const admin = await Admin.create({
-      username,
+      username: normalizedUsername,
       password: hashedPassword,
     });
 
@@ -46,21 +69,32 @@ const register = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const { username, password } = req.body;
+    const normalizedUsername = String(username || '').trim();
 
-    if (!username || !password) {
+    if (!normalizedUsername || !password) {
       return res
         .status(400)
         .json({ message: 'Username and password are required.' });
     }
 
-    const admin = await Admin.findOne({ username });
-    if (!admin) {
-      return res.status(401).json({ message: 'Invalid credentials.' });
+    let admin = await Admin.findOne({ username: normalizedUsername });
+    let isMatch = false;
+
+    if (admin) {
+      isMatch = await bcrypt.compare(password, admin.password);
     }
 
-    const isMatch = await bcrypt.compare(password, admin.password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Invalid credentials.' });
+      const fallbackAdmin = await loginWithEnvFallback({
+        normalizedUsername,
+        password,
+      });
+
+      if (!fallbackAdmin) {
+        return res.status(401).json({ message: 'Invalid credentials.' });
+      }
+
+      admin = fallbackAdmin;
     }
 
     const token = generateToken(admin._id);
