@@ -113,6 +113,8 @@ MONGO_URI=mongodb://localhost:27017/cafe_ordering
 JWT_SECRET=your_super_secret_jwt_key_change_this
 FRONTEND_URL=http://localhost:5173
 NODE_ENV=development
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin123
 ```
 
 `client/.env`
@@ -131,7 +133,8 @@ node seed.js
 
 Seed creates:
 
-- Admin: `admin` / `admin123`
+- Admin: `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `server/.env`
+	- Defaults to `admin` / `admin123` if env vars are not set
 - 12 menu items across categories
 - 3 tables with QR codes
 
