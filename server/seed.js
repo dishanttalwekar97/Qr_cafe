@@ -102,6 +102,13 @@ const seed = async () => {
       throw new Error('MONGO_URI is required in environment variables.');
     }
 
+    const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+
+    if (!adminUsername || !adminPassword) {
+      throw new Error('ADMIN_USERNAME and ADMIN_PASSWORD must be non-empty.');
+    }
+
     await mongoose.connect(process.env.MONGO_URI);
     // eslint-disable-next-line no-console
     console.log('Connected to MongoDB for seeding...');
@@ -112,9 +119,9 @@ const seed = async () => {
       Table.deleteMany({}),
     ]);
 
-    const hashedPassword = await bcrypt.hash('admin123', 10);
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
     await Admin.create({
-      username: 'admin',
+      username: adminUsername,
       password: hashedPassword,
     });
 
@@ -136,7 +143,11 @@ const seed = async () => {
     // eslint-disable-next-line no-console
     console.log('✅ Seed completed successfully');
     // eslint-disable-next-line no-console
-    console.log('Admin credentials: username=admin, password=admin123');
+    console.log(
+      `Admin credentials created: username=${adminUsername}, password source=${
+        process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD env var' : 'default (admin123)'
+      }`
+    );
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('❌ Seed failed:', error.message);
