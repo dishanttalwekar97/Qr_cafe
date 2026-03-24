@@ -56,7 +56,16 @@ const createMenuItem = async (req, res, next) => {
         .json({ message: 'Name, category, and price are required.' });
     }
 
-    const imageData = req.file ? toPublicUploadPath(req.file.path) : imageBase64 || '';
+
+    // Use Cloudinary URL if available
+    let imageData = '';
+    if (req.file && req.file.cloudinaryUrl) {
+      imageData = req.file.cloudinaryUrl;
+    } else if (req.file) {
+      imageData = toPublicUploadPath(req.file.path);
+    } else if (imageBase64) {
+      imageData = imageBase64;
+    }
 
     const newItem = await MenuItem.create({
       name,
@@ -92,9 +101,11 @@ const updateMenuItem = async (req, res, next) => {
       updates.available = updates.available === 'true' || updates.available === true;
     }
 
-    let nextImage = existingItem.image;
 
-    if (req.file) {
+    let nextImage = existingItem.image;
+    if (req.file && req.file.cloudinaryUrl) {
+      nextImage = req.file.cloudinaryUrl;
+    } else if (req.file) {
       nextImage = toPublicUploadPath(req.file.path);
     } else if (updates.imageBase64) {
       nextImage = updates.imageBase64;
