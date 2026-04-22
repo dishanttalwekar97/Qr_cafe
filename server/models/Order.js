@@ -11,6 +11,8 @@ const orderItemSchema = new mongoose.Schema(
 );
 
 const orderSchema = new mongoose.Schema({
+  tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
+  tableId: { type: mongoose.Schema.Types.ObjectId, ref: 'Table', required: true, index: true },
   tableNumber: { type: Number, required: true },
   customerName: { type: String, required: true, trim: true },
   phone: { type: String, required: true, trim: true },
@@ -30,5 +32,8 @@ const orderSchema = new mongoose.Schema({
   },
   createdAt: { type: Date, default: Date.now },
 });
+
+orderSchema.index({ tenantId: 1, createdAt: -1 });
+orderSchema.index({ tenantId: 1, tableId: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Order', orderSchema);

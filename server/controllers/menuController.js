@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+
 const MenuItem = require('../models/MenuItem');
 
 const toPublicUploadPath = (filePath = '') => {
@@ -28,18 +29,36 @@ const deleteLocalUploadIfExists = async (publicPath = '') => {
   await fs.promises.unlink(absoluteUploadPath).catch(() => {});
 };
 
-const getMenu = async (_req, res, next) => {
+const getMenu = async (req, res, next) => {
   try {
-    const menu = await MenuItem.find({ available: true }).sort({ createdAt: -1 });
+    const tenantId = req.cafeContext?.cafeId || req.user?.tenantId;
+    if (!tenantId) {
+      return res.status(400).json({
+        message: 'Unable to resolve cafe for this menu request.',
+      });
+    }
+
+    const menu = await MenuItem.find({ tenantId, available: true }).sort({
+      createdAt: -1,
+    });
+
+    if (req.cafeContext?.source === 'qr') {
+      return res.json({
+        tableNumber: req.cafeContext.tableNumber,
+        items: menu,
+      });
+    }
+
     return res.json(menu);
   } catch (error) {
     next(error);
   }
 };
 
-const getAllMenu = async (_req, res, next) => {
+const getAllMenu = async (req, res, next) => {
   try {
-    const menu = await MenuItem.find().sort({ createdAt: -1 });
+    const tenantId = req.user?.tenantId;
+    const menu = await MenuItem.find({ tenantId }).sort({ createdAt: -1 });
     return res.json(menu);
   } catch (error) {
     next(error);
@@ -56,8 +75,6 @@ const createMenuItem = async (req, res, next) => {
         .json({ message: 'Name, category, and price are required.' });
     }
 
-
-    // Use Cloudinary URL if available
     let imageData = '';
     if (req.file && req.file.cloudinaryUrl) {
       imageData = req.file.cloudinaryUrl;
@@ -67,7 +84,9 @@ const createMenuItem = async (req, res, next) => {
       imageData = imageBase64;
     }
 
+    const tenantId = req.user.tenantId;
     const newItem = await MenuItem.create({
+      tenantId,
       name,
       description,
       category,
@@ -84,8 +103,9 @@ const createMenuItem = async (req, res, next) => {
 
 const updateMenuItem = async (req, res, next) => {
   try {
+    const tenantId = req.user.tenantId;
     const { id } = req.params;
-    const existingItem = await MenuItem.findById(id);
+    const existingItem = await MenuItem.findOne({ _id: id, tenantId });
 
     if (!existingItem) {
       return res.status(404).json({ message: 'Menu item not found.' });
@@ -101,7 +121,6 @@ const updateMenuItem = async (req, res, next) => {
       updates.available = updates.available === 'true' || updates.available === true;
     }
 
-
     let nextImage = existingItem.image;
     if (req.file && req.file.cloudinaryUrl) {
       nextImage = req.file.cloudinaryUrl;
@@ -114,10 +133,14 @@ const updateMenuItem = async (req, res, next) => {
     delete updates.imageBase64;
     updates.image = nextImage;
 
-    const updated = await MenuItem.findByIdAndUpdate(id, updates, {
-      new: true,
-      runValidators: true,
-    });
+    const updated = await MenuItem.findOneAndUpdate(
+      { _id: id, tenantId },
+      updates,
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
 
     if (req.file && isLocalUploadPath(existingItem.image) && existingItem.image !== updated.image) {
       await deleteLocalUploadIfExists(existingItem.image);
@@ -135,8 +158,9 @@ const updateMenuItem = async (req, res, next) => {
 
 const deleteMenuItem = async (req, res, next) => {
   try {
+    const tenantId = req.user.tenantId;
     const { id } = req.params;
-    const deleted = await MenuItem.findByIdAndDelete(id);
+    const deleted = await MenuItem.findOneAndDelete({ _id: id, tenantId });
 
     if (!deleted) {
       return res.status(404).json({ message: 'Menu item not found.' });

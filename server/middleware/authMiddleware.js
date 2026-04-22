@@ -19,7 +19,11 @@ const protect = async (req, res, next) => {
       return res.status(401).json({ message: 'Unauthorized: admin not found' });
     }
 
-    req.admin = admin;
+    req.user = {
+      id: admin._id,
+      username: admin.username,
+      tenantId: decoded.tenantId || admin.tenantId,
+    };
     next();
   } catch (error) {
     return res.status(401).json({ message: 'Unauthorized: invalid token' });

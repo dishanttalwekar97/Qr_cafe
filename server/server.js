@@ -6,6 +6,8 @@ const morgan = require('morgan');
 const dotenv = require('dotenv');
 const { Server } = require('socket.io');
 
+dotenv.config();
+
 const connectDB = require('./config/db');
 const bootstrapAdminOnStart = require('./utils/bootstrapAdmin');
 const authRoutes = require('./routes/authRoutes');
@@ -13,11 +15,13 @@ const menuRoutes = require('./routes/menuRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const tableRoutes = require('./routes/tableRoutes');
 const socketHandler = require('./socket/socketHandler');
-
-dotenv.config();
+const billingRoutes = require('./routes/billingRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
 
 const app = express();
 const server = http.createServer(app);
+
+app.disable('etag');
 
 app.use(
   cors({
@@ -25,15 +29,27 @@ app.use(
     credentials: true,
   })
 );
+app.use('/api', (_req, res, next) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+    'Surrogate-Control': 'no-store',
+  });
+  next();
+});
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(morgan('dev'));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+
 app.use('/api/auth', authRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/tables', tableRoutes);
+app.use('/api/billing', billingRoutes);
+app.use('/api/super-admin', superAdminRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, message: 'Smart QR Cafe API is running.' });

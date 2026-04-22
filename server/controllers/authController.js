@@ -2,8 +2,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Admin = require('../models/Admin');
 
-const generateToken = (adminId) => {
-  return jwt.sign({ id: adminId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const generateToken = (adminId, tenantId) => {
+  return jwt.sign({ id: adminId, tenantId }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
 const loginWithEnvFallback = async ({ normalizedUsername, password }) => {
@@ -30,13 +30,15 @@ const loginWithEnvFallback = async ({ normalizedUsername, password }) => {
 
 const register = async (req, res, next) => {
   try {
-    const { username, password } = req.body;
+    const { username, password, tenantName, cafeCode } = req.body;
     const normalizedUsername = String(username || '').trim();
+    const normalizedTenantName = String(tenantName || '').trim();
+    const normalizedCafeCode = String(cafeCode || '').trim().toLowerCase();
 
-    if (!normalizedUsername || !password) {
+    if (!normalizedUsername || !password || !normalizedTenantName || !normalizedCafeCode) {
       return res
         .status(400)
-        .json({ message: 'Username and password are required.' });
+        .json({ message: 'Username, password, tenant name, and cafe code are required.' });
     }
 
     const adminCount = await Admin.countDocuments();
@@ -46,19 +48,30 @@ const register = async (req, res, next) => {
       });
     }
 
+    // Create tenant
+    const Tenant = require('../models/Tenant');
+    let tenant = await Tenant.findOne({ cafeCode: normalizedCafeCode });
+    if (!tenant) {
+      tenant = await Tenant.create({ name: normalizedTenantName, cafeCode: normalizedCafeCode });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
     const admin = await Admin.create({
       username: normalizedUsername,
       password: hashedPassword,
+      tenantId: tenant._id,
     });
 
-    const token = generateToken(admin._id);
+    const token = generateToken(admin._id, tenant._id);
 
     return res.status(201).json({
       token,
       admin: {
         id: admin._id,
         username: admin.username,
+        tenantId: tenant._id,
+        tenantName: tenant.name,
+        cafeCode: tenant.cafeCode,
       },
     });
   } catch (error) {
@@ -68,16 +81,24 @@ const register = async (req, res, next) => {
 
 const login = async (req, res, next) => {
   try {
-    const { username, password } = req.body;
+    const { username, password, cafeCode } = req.body;
     const normalizedUsername = String(username || '').trim();
+    const normalizedCafeCode = String(cafeCode || '').trim().toLowerCase();
 
-    if (!normalizedUsername || !password) {
+    if (!normalizedUsername || !password || !normalizedCafeCode) {
       return res
         .status(400)
-        .json({ message: 'Username and password are required.' });
+        .json({ message: 'Cafe code, username and password are required.' });
     }
 
-    let admin = await Admin.findOne({ username: normalizedUsername });
+    // Find tenant by cafeCode
+    const Tenant = require('../models/Tenant');
+    const tenant = await Tenant.findOne({ cafeCode: normalizedCafeCode });
+    if (!tenant) {
+      return res.status(401).json({ message: 'Invalid cafe code.' });
+    }
+
+    let admin = await Admin.findOne({ username: normalizedUsername, tenantId: tenant._id });
     let isMatch = false;
 
     if (admin) {
@@ -85,6 +106,7 @@ const login = async (req, res, next) => {
     }
 
     if (!isMatch) {
+      // fallback only for super admin
       const fallbackAdmin = await loginWithEnvFallback({
         normalizedUsername,
         password,
@@ -97,13 +119,16 @@ const login = async (req, res, next) => {
       admin = fallbackAdmin;
     }
 
-    const token = generateToken(admin._id);
+    const token = generateToken(admin._id, tenant._id);
 
     return res.json({
       token,
       admin: {
         id: admin._id,
         username: admin.username,
+        tenantId: tenant._id,
+        tenantName: tenant.name,
+        cafeCode: tenant.cafeCode,
       },
     });
   } catch (error) {

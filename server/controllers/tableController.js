@@ -1,10 +1,40 @@
 const QRCode = require('qrcode');
-const Table = require('../models/Table');
 
-const getTables = async (_req, res, next) => {
+const Table = require('../models/Table');
+const { buildTableScanUrl, generateQrToken } = require('../utils/tableQr');
+
+const ensureTableQrIdentity = async (table) => {
+  if (!table) {
+    return table;
+  }
+
+  let needsSave = false;
+
+  if (!table.qrToken) {
+    table.qrToken = generateQrToken();
+    needsSave = true;
+  }
+
+  const expectedQrUrl = buildTableScanUrl(table.qrToken);
+  if (!table.qrCode) {
+    table.qrCode = await QRCode.toDataURL(expectedQrUrl);
+    needsSave = true;
+  }
+
+  if (needsSave) {
+    await table.save();
+  }
+
+  return table;
+};
+
+const getTables = async (req, res, next) => {
   try {
-    const tables = await Table.find().sort({ tableNumber: 1 });
-    return res.json(tables);
+    const tables = await Table.find({ tenantId: req.user.tenantId }).sort({
+      tableNumber: 1,
+    });
+    const hydratedTables = await Promise.all(tables.map((table) => ensureTableQrIdentity(table)));
+    return res.json(hydratedTables);
   } catch (error) {
     next(error);
   }
@@ -18,19 +48,29 @@ const createTable = async (req, res, next) => {
       return res.status(400).json({ message: 'tableNumber is required.' });
     }
 
+    const tenantId = req.user.tenantId;
     const tableNumberAsNumber = Number(tableNumber);
 
-    const exists = await Table.findOne({ tableNumber: tableNumberAsNumber });
+    if (Number.isNaN(tableNumberAsNumber) || tableNumberAsNumber <= 0) {
+      return res.status(400).json({ message: 'tableNumber must be a positive number.' });
+    }
+
+    const exists = await Table.findOne({
+      tenantId,
+      tableNumber: tableNumberAsNumber,
+    });
     if (exists) {
       return res.status(409).json({ message: 'Table already exists.' });
     }
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const qrUrl = `${frontendUrl}/table/${tableNumberAsNumber}`;
+    const qrToken = generateQrToken();
+    const qrUrl = buildTableScanUrl(qrToken);
     const qrCode = await QRCode.toDataURL(qrUrl);
 
     const table = await Table.create({
+      tenantId,
       tableNumber: tableNumberAsNumber,
+      qrToken,
       qrCode,
     });
 
@@ -43,7 +83,13 @@ const createTable = async (req, res, next) => {
 const getQRCodeByTableNumber = async (req, res, next) => {
   try {
     const { tableNumber } = req.params;
-    const table = await Table.findOne({ tableNumber: Number(tableNumber) });
+
+    const table = await Table.findOne({
+      tenantId: req.user.tenantId,
+      tableNumber: Number(tableNumber),
+    });
+
+    await ensureTableQrIdentity(table);
 
     if (!table || !table.qrCode) {
       return res.status(404).json({ message: 'QR code not found.' });
@@ -62,7 +108,10 @@ const getQRCodeByTableNumber = async (req, res, next) => {
 const deleteTable = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const deleted = await Table.findByIdAndDelete(id);
+    const deleted = await Table.findOneAndDelete({
+      _id: id,
+      tenantId: req.user.tenantId,
+    });
 
     if (!deleted) {
       return res.status(404).json({ message: 'Table not found.' });

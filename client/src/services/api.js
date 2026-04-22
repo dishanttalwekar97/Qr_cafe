@@ -6,8 +6,10 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
+    const existingAuthorization =
+      config.headers?.Authorization || config.headers?.authorization;
     const token = localStorage.getItem('token');
-    if (token) {
+    if (!existingAuthorization && token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -21,7 +23,13 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('admin');
-      if (window.location.pathname !== '/admin/login') {
+      const isSuperAdminRoute = window.location.pathname.startsWith('/super-admin');
+      if (isSuperAdminRoute) {
+        localStorage.removeItem('superToken');
+        if (window.location.pathname !== '/super-admin') {
+          window.location.href = '/super-admin';
+        }
+      } else if (window.location.pathname !== '/admin/login') {
         window.location.href = '/admin/login';
       }
     }

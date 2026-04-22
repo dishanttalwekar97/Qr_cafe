@@ -14,7 +14,11 @@ export const AuthProvider = ({ children }) => {
   const isAuthenticated = Boolean(token && admin);
 
   const login = async (credentials) => {
-    const { data } = await api.post('/api/auth/login', credentials);
+    const { data } = await api.post('/api/auth/login', {
+      cafeCode: credentials.cafeCode,
+      username: credentials.username,
+      password: credentials.password,
+    });
 
     setToken(data.token);
     setAdmin(data.admin);

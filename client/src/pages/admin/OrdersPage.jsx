@@ -10,9 +10,11 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Sidebar from '../../components/Sidebar';
+
 import { useOrder } from '../../context/OrderContext';
 import useSocket from '../../hooks/useSocket';
 import useSound from '../../hooks/useSound';
+import { useAuth } from '../../context/AuthContext';
 
 const filters = [
   { key: 'all', label: 'All' },
@@ -71,10 +73,12 @@ const formatCurrency = (value) =>
     maximumFractionDigits: 2,
   }).format(value || 0);
 
+
 function OrdersPage() {
   const { orders, fetchOrders, setOrders, updateStatus } = useOrder();
   const socket = useSocket();
   const { playAlert } = useSound();
+  const { admin } = useAuth();
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -95,7 +99,8 @@ function OrdersPage() {
   }, [fetchOrders]);
 
   useEffect(() => {
-    socket.emit('joinAdmin');
+    if (!admin || !admin.tenantId) return;
+    socket.emit('joinAdmin', { tenantId: admin.tenantId });
 
     const onNewOrder = (order) => {
       setOrders((prev) => [order, ...prev]);
@@ -123,7 +128,7 @@ function OrdersPage() {
       socket.off('orderUpdated', onOrderUpdated);
       socket.off('callWaiter', onCallWaiter);
     };
-  }, [socket, setOrders, playAlert]);
+  }, [socket, setOrders, playAlert, admin]);
 
   const filteredOrders = useMemo(
     () => {

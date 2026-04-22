@@ -12,8 +12,8 @@ function TablesPage() {
     try {
       const data = await getTables();
       setTables(data);
-    } catch {
-      toast.error('Failed to load tables');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load tables');
     }
   };
 
@@ -28,8 +28,8 @@ function TablesPage() {
       setTableNumber('');
       toast.success('Table created');
       loadTables();
-    } catch {
-      toast.error('Could not create table');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not create table');
     }
   };
 
@@ -38,8 +38,8 @@ function TablesPage() {
       await deleteTable(id);
       toast.success('Table deleted');
       loadTables();
-    } catch {
-      toast.error('Could not delete table');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not delete table');
     }
   };
 

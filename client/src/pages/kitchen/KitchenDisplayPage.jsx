@@ -4,16 +4,18 @@ import toast from 'react-hot-toast';
 import KitchenOrderCard from '../../components/KitchenOrderCard';
 import useSocket from '../../hooks/useSocket';
 import useSound from '../../hooks/useSound';
+import { useAuth } from '../../context/AuthContext';
 import { getKitchenOrders, updateOrderStatus } from '../../services/orderService';
 
 function KitchenDisplayPage() {
   const socket = useSocket();
   const { playAlert } = useSound();
+  const { admin } = useAuth();
   const [orders, setOrders] = useState([]);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
-    const fetchOrders = async () => {
+    const loadOrders = async () => {
       try {
         const data = await getKitchenOrders();
         setOrders(data);
@@ -22,13 +24,17 @@ function KitchenDisplayPage() {
       }
     };
 
-    fetchOrders();
-    const interval = setInterval(fetchOrders, 10000);
+    loadOrders();
+    const interval = setInterval(loadOrders, 10000);
     return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
-    socket.emit('joinAdmin');
+    if (!admin?.tenantId) {
+      return undefined;
+    }
+
+    socket.emit('joinAdmin', { tenantId: admin.tenantId });
 
     const onNewOrder = (order) => {
       setOrders((prev) => [order, ...prev]);
@@ -51,7 +57,7 @@ function KitchenDisplayPage() {
       socket.off('newOrder', onNewOrder);
       socket.off('orderUpdated', onOrderUpdated);
     };
-  }, [socket, playAlert]);
+  }, [socket, playAlert, admin]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -108,7 +114,7 @@ function KitchenDisplayPage() {
           </div>
           <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
             <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">Active Revenue</p>
-            <p className="mt-1 text-2xl font-semibold text-[#c4b5fd]">₹{totalRevenue}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#c4b5fd]">Rs {totalRevenue}</p>
           </div>
         </div>
       </header>
