@@ -1,0 +1,42 @@
+import api from './api';
+
+const withToken = (token) => ({
+  headers: { Authorization: `Bearer ${token}` },
+});
+
+export const superAdminLogin = async (credentials) => {
+  const { data } = await api.post('/api/super-admin/login', credentials);
+  return data;
+};
+
+export const getSuperAdminOverview = async (token) => {
+  const { data } = await api.get('/api/super-admin/overview', withToken(token));
+  return data;
+};
+
+export const getSuperAdminCafes = async (token) => {
+  const { data } = await api.get('/api/super-admin/cafes', withToken(token));
+  return data;
+};
+
+export const createSuperAdminCafe = async (payload, token) => {
+  const { data } = await api.post('/api/super-admin/cafes', payload, withToken(token));
+  return data;
+};
+
+export const getSuperAdminCafeAnalytics = async (cafeId, token) => {
+  const { data } = await api.get(
+    `/api/super-admin/cafes/${cafeId}/analytics`,
+    withToken(token)
+  );
+  return data;
+};
+
+export const updateSuperAdminCafeAccess = async (cafeId, payload, token) => {
+  const { data } = await api.put(
+    `/api/super-admin/cafes/${cafeId}/access`,
+    payload,
+    withToken(token)
+  );
+  return data;
+};

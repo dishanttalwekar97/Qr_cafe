@@ -6,6 +6,8 @@ const QRCode = require('qrcode');
 const Admin = require('./models/Admin');
 const MenuItem = require('./models/MenuItem');
 const Table = require('./models/Table');
+const Tenant = require('./models/Tenant');
+const { buildTableScanUrl, generateQrToken } = require('./utils/tableQr');
 
 dotenv.config();
 
@@ -104,9 +106,15 @@ const seed = async () => {
 
     const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
     const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+    const cafeName = String(process.env.ADMIN_CAFE_NAME || 'Main Cafe').trim();
+    const cafeCode = String(process.env.ADMIN_CAFE_CODE || 'main-cafe')
+      .trim()
+      .toLowerCase();
 
-    if (!adminUsername || !adminPassword) {
-      throw new Error('ADMIN_USERNAME and ADMIN_PASSWORD must be non-empty.');
+    if (!adminUsername || !adminPassword || !cafeName || !cafeCode) {
+      throw new Error(
+        'ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_CAFE_NAME and ADMIN_CAFE_CODE must be non-empty.'
+      );
     }
 
     await mongoose.connect(process.env.MONGO_URI);
@@ -115,27 +123,36 @@ const seed = async () => {
 
     await Promise.all([
       Admin.deleteMany({}),
+      Tenant.deleteMany({}),
       MenuItem.deleteMany({}),
       Table.deleteMany({}),
     ]);
+
+    const tenant = await Tenant.create({
+      name: cafeName,
+      cafeCode,
+    });
 
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
     await Admin.create({
       username: adminUsername,
       password: hashedPassword,
+      tenantId: tenant._id,
     });
 
-    await MenuItem.insertMany(menuSeedData);
+    await MenuItem.insertMany(menuSeedData.map((item) => ({ ...item, tenantId: tenant._id })));
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const tables = [1, 2, 3];
 
     for (const tableNumber of tables) {
-      const qrUrl = `${frontendUrl}/table/${tableNumber}`;
+      const qrToken = generateQrToken();
+      const qrUrl = buildTableScanUrl(qrToken);
       const qrCode = await QRCode.toDataURL(qrUrl);
 
       await Table.create({
+        tenantId: tenant._id,
         tableNumber,
+        qrToken,
         qrCode,
       });
     }
@@ -146,7 +163,7 @@ const seed = async () => {
     console.log(
       `Admin credentials created: username=${adminUsername}, password source=${
         process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD env var' : 'default (admin123)'
-      }`
+      }, cafeCode=${tenant.cafeCode}`
     );
   } catch (error) {
     // eslint-disable-next-line no-console

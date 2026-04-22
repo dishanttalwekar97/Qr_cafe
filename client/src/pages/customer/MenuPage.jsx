@@ -15,10 +15,10 @@ import { getMenu } from '../../services/menuService';
 const categories = ['All', 'Coffee', 'Pizza', 'Snacks', 'Desserts'];
 
 function MenuPage() {
-  const { tableNumber } = useParams();
+  const { qrToken = '' } = useParams();
   const navigate = useNavigate();
   const socket = useSocket();
-  const { items, addItem, setTable } = useCart();
+  const { items, addItem, qrToken: cartQrToken, tableNumber, setQrToken, setTable } = useCart();
 
   const [menu, setMenu] = useState([]);
   const [activeCategory, setActiveCategory] = useState('All');
@@ -29,15 +29,25 @@ function MenuPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setTable(tableNumber);
-  }, [setTable, tableNumber]);
+    setQrToken(qrToken);
+  }, [qrToken, setQrToken]);
 
   useEffect(() => {
+    if (!qrToken || qrToken === 'undefined') {
+      setLoading(false);
+      setMenu([]);
+      toast.error('Invalid QR code. Please rescan a newly generated table QR.');
+      return;
+    }
+
     const fetchMenu = async () => {
       try {
         setLoading(true);
-        const data = await getMenu();
-        setMenu(data);
+        const data = await getMenu({ qrToken });
+        setMenu(data.items);
+        if (data.tableNumber) {
+          setTable(data.tableNumber);
+        }
       } catch {
         toast.error('Failed to load menu');
       } finally {
@@ -46,11 +56,15 @@ function MenuPage() {
     };
 
     fetchMenu();
-  }, []);
+  }, [qrToken, setTable]);
 
   useEffect(() => {
-    socket.emit('joinTable', { tableNumber: Number(tableNumber) });
-  }, [socket, tableNumber]);
+    if (!qrToken || qrToken === 'undefined') {
+      return;
+    }
+
+    socket.emit('joinTable', { qrToken: cartQrToken || qrToken });
+  }, [socket, cartQrToken, qrToken]);
 
   const filteredMenu = useMemo(() => {
     const byCategory =
@@ -70,12 +84,12 @@ function MenuPage() {
   return (
     <div className="page-shell">
       <Navbar
-        title={`Table #${tableNumber}`}
+        title={`Table #${Number(tableNumber) || ''}`}
         rightContent={
           <button
             type="button"
             onClick={() => {
-              socket.emit('callWaiter', { tableNumber: Number(tableNumber) });
+              socket.emit('callWaiter', { qrToken });
               toast.success('Waiter has been notified!');
             }}
             className="btn-ghost inline-flex items-center gap-2 text-sm"
@@ -90,7 +104,7 @@ function MenuPage() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">Order from table</p>
-              <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">Fresh picks for Table #{tableNumber}</h2>
+              <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">Fresh picks for Table #{tableNumber || '...'}</h2>
             </div>
             <p className="rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3 py-1 text-xs text-[var(--text-muted)]">
               {filteredMenu.length} items found

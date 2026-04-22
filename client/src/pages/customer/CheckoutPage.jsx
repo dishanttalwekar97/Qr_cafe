@@ -7,7 +7,7 @@ import { placeOrder } from '../../services/orderService';
 
 function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, tableNumber, subtotal, clearCart } = useCart();
+  const { items, tableNumber, qrToken, subtotal, clearCart } = useCart();
   const { setCurrentOrder } = useOrder();
 
   const [form, setForm] = useState({
@@ -19,9 +19,9 @@ function CheckoutPage() {
 
   useEffect(() => {
     if (!items.length) {
-      navigate(`/table/${tableNumber || 1}`, { replace: true });
+      navigate(qrToken ? `/scan/${qrToken}` : '/admin/login', { replace: true });
     }
-  }, [items.length, navigate, tableNumber]);
+  }, [items.length, navigate, qrToken]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -33,20 +33,16 @@ function CheckoutPage() {
       setSubmitting(true);
 
       const payload = {
-        tableNumber,
         customerName: form.customerName,
         phone: form.phone,
         instructions: form.instructions,
-        totalPrice: subtotal,
         items: items.map((item) => ({
           menuItem: item._id,
-          name: item.name,
-          price: item.price,
           quantity: item.quantity,
         })),
       };
 
-      const order = await placeOrder(payload);
+      const order = await placeOrder(qrToken, payload);
       setCurrentOrder(order);
       clearCart();
       toast.success('Order placed successfully!');

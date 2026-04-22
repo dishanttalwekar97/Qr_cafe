@@ -9,25 +9,23 @@ import { CartProvider } from './context/CartContext';
 import { OrderProvider } from './context/OrderContext';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
-          <OrderProvider>
-            <App />
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                style: {
-                  background: '#1e293b',
-                  color: '#ffffff',
-                  border: '1px solid #334155',
-                },
-              }}
-            />
-          </OrderProvider>
-        </CartProvider>
-      </AuthProvider>
-    </BrowserRouter>
-  </React.StrictMode>
+  <BrowserRouter>
+    <AuthProvider>
+      <CartProvider>
+        <OrderProvider>
+          <App />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: '#1e293b',
+                color: '#ffffff',
+                border: '1px solid #334155',
+              },
+            }}
+          />
+        </OrderProvider>
+      </CartProvider>
+    </AuthProvider>
+  </BrowserRouter>
 );

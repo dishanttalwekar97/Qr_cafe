@@ -9,7 +9,7 @@ function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [form, setForm] = useState({ username: '', password: '' });
+  const [form, setForm] = useState({ cafeCode: '', username: '', password: '' });
   const [loading, setLoading] = useState(false);
 
   const redirectTo = location.state?.from || '/admin';
@@ -23,7 +23,7 @@ function LoginPage() {
     } catch (error) {
       const backendMessage = error?.response?.data?.message;
       const fallbackMessage = error?.response
-        ? 'Invalid username or password'
+        ? 'Invalid credentials or cafe code'
         : 'Cannot reach server. Please check backend URL and deployment status.';
 
       toast.error(backendMessage || fallbackMessage);
@@ -63,7 +63,17 @@ function LoginPage() {
           <h2 className="mb-1 text-2xl font-semibold text-[#e6eefc]">Welcome back</h2>
           <p className="mb-6 text-sm text-[#9fb2ce]">Use your admin credentials to continue.</p>
 
+
           <form className="space-y-4" onSubmit={handleSubmit}>
+            <div>
+              <label className="mb-2 block text-sm text-[#9fb2ce]">Cafe Code</label>
+              <input
+                className="w-full rounded-xl border border-[#2f4668] bg-[#101b31] px-4 py-3 text-[#e6eefc] outline-none transition-all placeholder:text-[#667ea3] focus:border-[#4a6ea2] focus:ring-2 focus:ring-[#4a6ea2]/25"
+                value={form.cafeCode}
+                onChange={(e) => setForm((prev) => ({ ...prev, cafeCode: e.target.value }))}
+                required
+              />
+            </div>
             <div>
               <label className="mb-2 block text-sm text-[#9fb2ce]">Username</label>
               <input
@@ -73,7 +83,6 @@ function LoginPage() {
                 required
               />
             </div>
-
             <div>
               <label className="mb-2 block text-sm text-[#9fb2ce]">Password</label>
               <input

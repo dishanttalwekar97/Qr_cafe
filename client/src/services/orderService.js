@@ -1,7 +1,7 @@
 import api from './api';
 
-export const placeOrder = async (payload) => {
-  const { data } = await api.post('/api/orders', payload);
+export const placeOrder = async (qrToken, payload) => {
+  const { data } = await api.post(`/api/orders/scan/${qrToken}`, payload);
   return data;
 };
 
@@ -15,7 +15,12 @@ export const getKitchenOrders = async () => {
   return data;
 };
 
-export const getOrderById = async (id) => {
+export const getOrderById = async (id, qrToken) => {
+  if (qrToken) {
+    const { data } = await api.get(`/api/orders/scan/${qrToken}/${id}`);
+    return data;
+  }
+
   const { data } = await api.get(`/api/orders/${id}`);
   return data;
 };

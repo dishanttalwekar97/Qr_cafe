@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
 import StatCard from '../../components/StatCard';
 import { useAuth } from '../../context/AuthContext';
+import { createCheckoutSession, getBillingStatus } from '../../services/billingService';
 import { getAllMenu } from '../../services/menuService';
 import { getOrders } from '../../services/orderService';
 import { getTables } from '../../services/tableService';
@@ -122,6 +123,8 @@ function DashboardPage() {
   const [customStart, setCustomStart] = useState(toDateInputValue(new Date(Date.now() - 6 * DAY_MS)));
   const [customEnd, setCustomEnd] = useState(toDateInputValue(new Date()));
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [billingStatus, setBillingStatus] = useState('loading');
+  const [billingUrl, setBillingUrl] = useState(null);
 
   const fetchData = useCallback(async (silent = false) => {
     try {
@@ -150,6 +153,17 @@ function DashboardPage() {
   }, [fetchData]);
 
   useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await getBillingStatus();
+        setBillingStatus(status);
+      } catch {
+        setBillingStatus('error');
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
     if (!autoRefresh) {
       return undefined;
     }
@@ -160,6 +174,16 @@ function DashboardPage() {
 
     return () => clearInterval(interval);
   }, [autoRefresh, fetchData]);
+
+  const handleManageBilling = async () => {
+    try {
+      const { url } = await createCheckoutSession();
+      setBillingUrl(url);
+      window.open(url, '_blank');
+    } catch {
+      alert('Unable to open billing portal.');
+    }
+  };
 
   const activeRange = useMemo(() => {
     if (rangePreset === 'today') {
@@ -314,6 +338,32 @@ function DashboardPage() {
   return (
     <Sidebar>
       <div className="mb-6 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+        {/* SaaS Billing Status */}
+        <div className="rounded-3xl border border-[#2a3552] bg-[#0f1628]/95 p-6 shadow-[0_12px_35px_rgba(0,0,0,0.35)] mb-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8ea2c1] mb-2">Subscription</p>
+          <div className="flex items-center gap-3">
+            <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+              billingStatus === 'active'
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : billingStatus === 'inactive'
+                ? 'bg-red-500/20 text-red-300'
+                : 'bg-gray-500/20 text-gray-300'
+            }`}>
+              {billingStatus === 'active' && 'Active'}
+              {billingStatus === 'inactive' && 'Inactive'}
+              {billingStatus === 'loading' && 'Checking...'}
+              {billingStatus === 'error' && 'Error'}
+            </span>
+            <button
+              type="button"
+              className="rounded-xl bg-[#67e8f9] px-4 py-2 text-sm font-semibold text-[#0f1628] transition-all hover:bg-[#38bdf8] disabled:opacity-60"
+              onClick={handleManageBilling}
+              disabled={billingStatus !== 'inactive' && billingStatus !== 'active'}
+            >
+              Manage Billing
+            </button>
+          </div>
+        </div>
         <div className="rounded-3xl border border-[#2a3552] bg-[#0f1628]/95 p-6 shadow-[0_12px_35px_rgba(0,0,0,0.35)]">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8ea2c1]">Overview</p>
           <h1 className="mt-1 text-3xl font-semibold text-[#e6eefc]">Welcome back, {admin?.username || 'Admin'} 👋</h1>

@@ -4,7 +4,7 @@ import { useCart } from '../../context/CartContext';
 
 function CartPage() {
   const navigate = useNavigate();
-  const { items, tableNumber, subtotal, removeItem, updateQuantity } = useCart();
+  const { items, tableNumber, qrToken, subtotal, removeItem, updateQuantity } = useCart();
 
   const serviceCharge = subtotal * 0.05;
   const total = subtotal + serviceCharge;
@@ -21,7 +21,7 @@ function CartPage() {
             <button
               type="button"
               className="btn-primary mt-4"
-              onClick={() => navigate(`/table/${tableNumber || 1}`)}
+              onClick={() => navigate(qrToken ? `/scan/${qrToken}` : '/admin/login')}
             >
               Browse Menu
             </button>

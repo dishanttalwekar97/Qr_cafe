@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useParams } from 'react-router-dom';
 import useSocket from '../../hooks/useSocket';
+import { useCart } from '../../context/CartContext';
 import { getOrderById } from '../../services/orderService';
 
 const steps = [
@@ -33,24 +34,30 @@ const formatTime = (value) => new Date(value).toLocaleTimeString();
 function OrderStatusPage() {
   const { id } = useParams();
   const socket = useSocket();
+  const { qrToken } = useCart();
   const [order, setOrder] = useState(null);
 
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const data = await getOrderById(id);
+        const data = await getOrderById(id, qrToken);
         setOrder(data);
-        socket.emit('joinTable', { tableNumber: data.tableNumber });
+        socket.emit('joinTable', { qrToken });
       } catch {
         toast.error('Unable to fetch order status');
       }
     };
 
+    if (!qrToken) {
+      toast.error('QR session expired. Please rescan the table QR code.');
+      return undefined;
+    }
+
     fetchOrder();
     const interval = setInterval(fetchOrder, 10000);
 
     return () => clearInterval(interval);
-  }, [id, socket]);
+  }, [id, qrToken, socket]);
 
   useEffect(() => {
     const onOrderUpdate = ({ orderId, status }) => {
@@ -104,7 +111,7 @@ function OrderStatusPage() {
                 type="button"
                 className="rounded-xl border border-[#315384] bg-[#1a2d49] px-4 py-2 text-sm font-semibold text-[#dce7ff] transition-all hover:border-[#4d6fa3] hover:bg-[#203557]"
                 onClick={() => {
-                  socket.emit('callWaiter', { tableNumber: order.tableNumber });
+                  socket.emit('callWaiter', { qrToken });
                   toast.success('Waiter has been notified');
                 }}
               >
