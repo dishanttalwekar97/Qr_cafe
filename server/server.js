@@ -10,6 +10,7 @@ dotenv.config();
 
 const connectDB = require('./config/db');
 const bootstrapAdminOnStart = require('./utils/bootstrapAdmin');
+const bootstrapSuperAdminOnStart = require('./utils/bootstrapSuperAdmin');
 const authRoutes = require('./routes/authRoutes');
 const menuRoutes = require('./routes/menuRoutes');
 const orderRoutes = require('./routes/orderRoutes');
@@ -98,6 +99,7 @@ const PORT = Number(process.env.PORT) || 5000;
 const startServer = async () => {
   await connectDB();
   await bootstrapAdminOnStart();
+  await bootstrapSuperAdminOnStart();
 
   server.listen(PORT, () => {
     const io = new Server(server, {
