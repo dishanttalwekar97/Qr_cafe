@@ -46,7 +46,7 @@ function KitchenDisplayPage() {
       setOrders((prev) =>
         prev
           .map((order) => (order._id === orderId ? { ...order, status } : order))
-          .filter((order) => ['placed', 'preparing'].includes(order.status))
+          .filter((order) => ['confirmed', 'preparing'].includes(order.status))
       );
     };
 
@@ -65,7 +65,7 @@ function KitchenDisplayPage() {
   }, []);
 
   const placedOrders = useMemo(
-    () => orders.filter((order) => order.status === 'placed'),
+    () => orders.filter((order) => order.status === 'confirmed'),
     [orders]
   );
   const preparingOrders = useMemo(
@@ -84,7 +84,7 @@ function KitchenDisplayPage() {
       setOrders((prev) =>
         prev
           .map((order) => (order._id === updated._id ? updated : order))
-          .filter((order) => ['placed', 'preparing'].includes(order.status))
+          .filter((order) => ['confirmed', 'preparing'].includes(order.status))
       );
     } catch {
       toast.error('Failed to update order status');

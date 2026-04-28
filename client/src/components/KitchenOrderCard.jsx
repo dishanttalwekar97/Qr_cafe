@@ -8,8 +8,12 @@ function KitchenOrderCard({ order, onStatusChange }) {
 
   const late = minutesElapsed >= 10;
   const itemCount = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-  const nextAction = order.status === 'placed' ? 'preparing' : 'ready';
-  const nextLabel = order.status === 'placed' ? 'Start Preparing' : 'Mark Ready';
+  const nextAction = order.status === 'confirmed' ? 'preparing' : 'ready';
+  const nextLabel = order.status === 'confirmed' ? 'Start Preparing' : 'Mark Ready';
+  const paymentLabel = {
+    razorpay: 'Razorpay',
+    upi: 'UPI',
+  }[order.paymentMethod] || 'Razorpay';
 
   return (
     <motion.div
@@ -32,7 +36,7 @@ function KitchenOrderCard({ order, onStatusChange }) {
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[#9bb2d4]">
         <p>{order.customerName}</p>
-        <p>{itemCount} item{itemCount > 1 ? 's' : ''}</p>
+        <p>{itemCount} item{itemCount > 1 ? 's' : ''} • {paymentLabel}</p>
       </div>
 
       <ul className="mb-4 space-y-2">

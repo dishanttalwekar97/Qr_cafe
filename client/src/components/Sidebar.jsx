@@ -38,7 +38,7 @@ function Sidebar({ children }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed left-4 top-4 z-40 rounded-xl border border-[#2a3d5d] bg-[#172945]/95 p-2.5 text-[#e6eefc] shadow-lg md:hidden"
+        className="fixed left-4 top-4 z-40 rounded-xl border border-[#35527c] bg-[#1d3356]/95 p-2.5 text-[#f5f9ff] shadow-lg md:hidden"
       >
         <Menu size={18} />
       </button>
@@ -48,7 +48,7 @@ function Sidebar({ children }) {
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-50 h-full w-[290px] border-r border-[#2a3d5d] bg-[#182945] p-6 text-[#e6eefc] transition-transform md:translate-x-0 ${
+        className={`fixed left-0 top-0 z-50 h-full w-[290px] border-r border-[#35527c] bg-[#1d3356] p-6 text-[#f5f9ff] transition-transform md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -58,13 +58,13 @@ function Sidebar({ children }) {
               <Sparkles size={15} />
             </div>
             <div>
-              <h2 className="text-xl font-semibold leading-tight tracking-tight text-[#e6eefc]">Smart QR Cafe</h2>
-              <p className="text-sm font-medium leading-tight tracking-tight text-[#8ea2c1]">Admin Console</p>
+              <h2 className="text-xl font-semibold leading-tight tracking-tight text-[#f5f9ff]">Smart QR Cafe</h2>
+              <p className="text-sm font-medium leading-tight tracking-tight text-[#b8cdf1]">Admin Console</p>
             </div>
           </div>
           <button
             type="button"
-            className="rounded-lg p-1 text-[#9fb0c9] hover:bg-[#233757] md:hidden"
+            className="rounded-lg p-1 text-[#d4e3fb] hover:bg-[#29456f] md:hidden"
             onClick={() => setOpen(false)}
           >
             <X size={18} />
@@ -81,8 +81,8 @@ function Sidebar({ children }) {
               className={({ isActive }) =>
                 `group flex items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-tight transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
-                    : 'text-[#c0d0ea] hover:bg-[#213556] hover:text-[#f3f7ff]'
+                    ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] !text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
+                    : '!text-[#d9e6ff] hover:bg-[#29456f] hover:!text-white'
                 }`
               }
             >
@@ -95,7 +95,7 @@ function Sidebar({ children }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="absolute bottom-6 left-6 right-6 flex items-center justify-center gap-2 rounded-2xl border border-[#b95970] bg-[#563245]/80 px-3 py-3 text-base font-semibold leading-tight text-[#f0a6ac] transition-all hover:bg-[#664056]"
+          className="absolute bottom-6 left-6 right-6 flex items-center justify-center gap-2 rounded-2xl border border-[#e58b97] bg-[#6b384a] px-3 py-3 text-base font-semibold leading-tight text-[#ffe4e7] transition-all hover:bg-[#7c4557]"
         >
           <LogOut size={19} /> Logout
         </button>

@@ -10,11 +10,23 @@ const attachAuthenticatedCafeContext = (req, res, next) => {
     return res.status(401).json({ message: 'Unauthorized: cafe context missing.' });
   }
 
-  req.cafeContext = {
-    cafeId: req.user.tenantId,
-    tenantId: req.user.tenantId,
-    source: 'auth',
-  };
+  // attach basic tenant info; include razorpay account if available
+  const Tenant = require('../models/Tenant');
+  Tenant.findById(req.user.tenantId)
+    .select('_id razorpayAccountId kycStatus subscriptionStatus')
+    .lean()
+    .then((tenant) => {
+      req.cafeContext = {
+        cafeId: req.user.tenantId,
+        tenantId: req.user.tenantId,
+        source: 'auth',
+        razorpayAccountId: tenant?.razorpayAccountId || '',
+        kycStatus: tenant?.kycStatus || 'pending',
+        subscriptionStatus: tenant?.subscriptionStatus || 'inactive',
+      };
+      return next();
+    })
+    .catch(next);
 
   return next();
 };
@@ -37,6 +49,10 @@ const requirePublicCafeContext = async (req, res, next) => {
       return res.status(404).json({ message: 'Invalid or expired QR code.' });
     }
 
+    // include tenant razorpay info
+    const Tenant = require('../models/Tenant');
+    const tenant = await Tenant.findById(table.tenantId).select('_id razorpayAccountId kycStatus subscriptionStatus').lean();
+
     req.cafeContext = {
       cafeId: table.tenantId,
       tenantId: table.tenantId,
@@ -44,6 +60,9 @@ const requirePublicCafeContext = async (req, res, next) => {
       tableNumber: table.tableNumber,
       qrToken: table.qrToken,
       source: 'qr',
+      razorpayAccountId: tenant?.razorpayAccountId || '',
+      kycStatus: tenant?.kycStatus || 'pending',
+      subscriptionStatus: tenant?.subscriptionStatus || 'inactive',
     };
 
     return next();

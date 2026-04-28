@@ -2,13 +2,17 @@ import { Clock3, Phone, User } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 
 const actionMap = {
-  placed: { next: 'preparing', label: 'Start Preparing' },
+  confirmed: { next: 'preparing', label: 'Start Preparing' },
   preparing: { next: 'ready', label: 'Mark Ready' },
   ready: { next: 'delivered', label: 'Mark Delivered' },
 };
 
 function OrderCard({ order, onStatusChange }) {
   const action = actionMap[order.status];
+  const paymentLabel = {
+    razorpay: 'Razorpay',
+    upi: 'UPI',
+  }[order.paymentMethod] || 'Razorpay';
 
   const timeAgo = (() => {
     const ms = Date.now() - new Date(order.createdAt).getTime();
@@ -37,6 +41,9 @@ function OrderCard({ order, onStatusChange }) {
         </div>
         <div className="flex items-center gap-1.5">
           <Clock3 size={14} /> {timeAgo}
+        </div>
+        <div className="flex items-center gap-1.5">
+          Payment: {paymentLabel}
         </div>
       </div>
 

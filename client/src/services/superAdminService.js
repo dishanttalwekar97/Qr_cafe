@@ -40,3 +40,18 @@ export const updateSuperAdminCafeAccess = async (cafeId, payload, token) => {
   );
   return data;
 };
+
+export const createTenantRazorpaySubAccount = async (cafeId, payload, token) => {
+  const { data } = await api.post(`/api/super-admin/cafes/${cafeId}/razorpay/subaccount`, payload, withToken(token));
+  return data;
+};
+
+export const createTenantOnboardingLink = async (cafeId, payload, token) => {
+  const { data } = await api.post(`/api/super-admin/cafes/${cafeId}/razorpay/onboarding-link`, payload, withToken(token));
+  return data;
+};
+
+export const updateTenantSubscriptionStatus = async (cafeId, payload, token) => {
+  const { data } = await api.put(`/api/super-admin/cafes/${cafeId}/subscription`, payload, withToken(token));
+  return data;
+};

@@ -13,6 +13,7 @@ import { Line, LineChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { Link } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
 import StatCard from '../../components/StatCard';
+
 import { useAuth } from '../../context/AuthContext';
 import { createCheckoutSession, getBillingStatus } from '../../services/billingService';
 import { getAllMenu } from '../../services/menuService';
@@ -162,7 +163,6 @@ function DashboardPage() {
       }
     })();
   }, []);
-
   useEffect(() => {
     if (!autoRefresh) {
       return undefined;
@@ -184,7 +184,7 @@ function DashboardPage() {
       alert('Unable to open billing portal.');
     }
   };
-
+  
   const activeRange = useMemo(() => {
     if (rangePreset === 'today') {
       const now = new Date();
@@ -265,7 +265,7 @@ function DashboardPage() {
   );
 
   const activeKitchenOrders = useMemo(
-    () => scopedOrders.filter((order) => ['placed', 'preparing'].includes(order.status)).length,
+    () => scopedOrders.filter((order) => ['confirmed', 'preparing'].includes(order.status)).length,
     [scopedOrders]
   );
 
@@ -277,7 +277,7 @@ function DashboardPage() {
   const delayedOrders = useMemo(
     () =>
       scopedOrders.filter((order) => {
-        if (!['placed', 'preparing'].includes(order.status)) {
+    if (!['confirmed', 'preparing'].includes(order.status)) {
           return false;
         }
 
@@ -329,12 +329,11 @@ function DashboardPage() {
 
   const orderFilters = [
     { key: 'all', label: 'All' },
-    { key: 'placed', label: 'Placed' },
+    { key: 'confirmed', label: 'Confirmed' },
     { key: 'preparing', label: 'Preparing' },
     { key: 'ready', label: 'Ready' },
     { key: 'delivered', label: 'Delivered' },
   ];
-
   return (
     <Sidebar>
       <div className="mb-6 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
@@ -540,7 +539,7 @@ function DashboardPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between rounded-xl border border-[#2f4668] bg-[#101b31] px-4 py-3">
               <span className="inline-flex items-center gap-2 text-sm text-[#9fb2ce]"><ClipboardList size={15} /> Awaiting acceptance</span>
-              <span className="text-sm font-semibold text-[#c4b5fd]">{scopedOrders.filter((order) => order.status === 'placed').length}</span>
+              <span className="text-sm font-semibold text-[#c4b5fd]">{scopedOrders.filter((order) => order.status === 'confirmed').length}</span>
             </div>
             <div className="flex items-center justify-between rounded-xl border border-[#2f4668] bg-[#101b31] px-4 py-3">
               <span className="inline-flex items-center gap-2 text-sm text-[#9fb2ce]"><TimerReset size={15} /> Delayed 20m+</span>

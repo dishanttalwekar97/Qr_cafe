@@ -18,27 +18,27 @@ import { useAuth } from '../../context/AuthContext';
 
 const filters = [
   { key: 'all', label: 'All' },
-  { key: 'placed', label: 'New' },
+  { key: 'confirmed', label: 'New' },
   { key: 'preparing', label: 'Preparing' },
   { key: 'ready', label: 'Ready' },
   { key: 'delivered', label: 'Delivered' },
 ];
 
 const statusIndex = {
-  placed: 1,
+  confirmed: 1,
   preparing: 2,
   ready: 3,
   delivered: 4,
 };
 
 const actionMap = {
-  placed: { next: 'preparing', label: 'Accept order' },
+  confirmed: { next: 'preparing', label: 'Accept order' },
   preparing: { next: 'ready', label: 'Mark as ready' },
   ready: { next: 'delivered', label: 'Mark delivered' },
 };
 
 const statusPills = {
-  placed: 'border-amber-200 bg-amber-50 text-amber-700',
+  confirmed: 'border-amber-200 bg-amber-50 text-amber-700',
   preparing: 'border-blue-200 bg-blue-50 text-blue-700',
   ready: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   delivered: 'border-slate-200 bg-slate-100 text-slate-700',
@@ -50,6 +50,18 @@ const sortOptions = [
   { key: 'highValue', label: 'Highest value' },
   { key: 'table', label: 'Table number' },
 ];
+
+const paymentMethodLabels = {
+  razorpay: 'Razorpay',
+  upi: 'UPI',
+};
+
+const paymentStatusLabels = {
+  pending: 'Pending',
+  paid: 'Paid',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
 
 const formatTimeAgo = (dateValue) => {
   const diffMs = Date.now() - new Date(dateValue).getTime();
@@ -145,6 +157,7 @@ function OrdersPage() {
               order.phone,
               order.tableNumber,
               order.status,
+              order.paymentMethod,
               ...(order.items || []).map((item) => item.name),
             ]
               .join(' ')
@@ -174,14 +187,14 @@ function OrdersPage() {
   );
 
   const summary = useMemo(() => {
-    const openOrders = orders.filter((order) => ['placed', 'preparing'].includes(order.status)).length;
+    const openOrders = orders.filter((order) => ['confirmed', 'preparing'].includes(order.status)).length;
     const readyOrders = orders.filter((order) => order.status === 'ready').length;
     const avgTicket = orders.length
       ? orders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0) / orders.length
       : 0;
 
     const urgent = orders.filter((order) => {
-      if (!['placed', 'preparing'].includes(order.status)) {
+      if (!['confirmed', 'preparing'].includes(order.status)) {
         return false;
       }
       const mins = Math.floor((Date.now() - new Date(order.createdAt).getTime()) / 60000);
@@ -349,9 +362,17 @@ function OrdersPage() {
                       <span>Table #{order.tableNumber} • {order.customerName}</span>
                       <span>{formatTimeAgo(order.createdAt)}</span>
                     </div>
-                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusPills[order.status] || statusPills.placed}`}>
-                      {order.status}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusPills[order.status] || statusPills.confirmed}`}>
+                        {order.status}
+                      </span>
+                      <span className="inline-flex rounded-full border border-[#ddd2c6] bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        {paymentMethodLabels[order.paymentMethod] || 'Razorpay'}
+                      </span>
+                      <span className="inline-flex rounded-full border border-[#ddd2c6] bg-[#f7f2ec] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                        {paymentStatusLabels[order.paymentStatus] || 'Pending'}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
@@ -398,7 +419,7 @@ function OrdersPage() {
 
                 <div className="mb-4 rounded-2xl border border-[#ebe2d8] bg-white p-4">
                   <h3 className="mb-3 text-2xl font-semibold text-[var(--text-primary)]">Task info</h3>
-                  <div className="grid gap-3 text-sm text-[var(--text-muted)] md:grid-cols-3">
+                  <div className="grid gap-3 text-sm text-[var(--text-muted)] md:grid-cols-4">
                     <div className="rounded-xl border border-[#f0e8df] bg-[#fbf8f4] px-3 py-2">
                       <p className="text-xs uppercase tracking-wide">Preparing time</p>
                       <p className="mt-1 text-base font-semibold text-[var(--text-primary)]">
@@ -416,6 +437,18 @@ function OrdersPage() {
                     <div className="rounded-xl border border-[#f0e8df] bg-[#fbf8f4] px-3 py-2">
                       <p className="text-xs uppercase tracking-wide">Contact</p>
                       <p className="mt-1 text-base font-semibold text-[var(--text-primary)]">{selectedOrder.phone}</p>
+                    </div>
+                    <div className="rounded-xl border border-[#f0e8df] bg-[#fbf8f4] px-3 py-2">
+                      <p className="text-xs uppercase tracking-wide">Payment</p>
+                      <p className="mt-1 text-base font-semibold text-[var(--text-primary)]">
+                        {paymentMethodLabels[selectedOrder.paymentMethod] || 'Razorpay'}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[#f0e8df] bg-[#fbf8f4] px-3 py-2">
+                      <p className="text-xs uppercase tracking-wide">Payment Status</p>
+                      <p className="mt-1 text-base font-semibold text-[var(--text-primary)]">
+                        {paymentStatusLabels[selectedOrder.paymentStatus] || 'Pending'}
+                      </p>
                     </div>
                   </div>
                 </div>

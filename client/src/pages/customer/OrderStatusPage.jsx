@@ -8,14 +8,17 @@ import { useCart } from '../../context/CartContext';
 import { getOrderById } from '../../services/orderService';
 
 const steps = [
-  { key: 'placed', label: 'Order Placed', icon: CircleDot },
+  { key: 'confirmed', label: 'Order Confirmed', icon: CircleDot },
   { key: 'preparing', label: 'Preparing', icon: ChefHat },
   { key: 'ready', label: 'Ready', icon: PackageCheck },
   { key: 'delivered', label: 'Delivered', icon: CheckCircle2 },
 ];
 
 const statusPillStyles = {
-  placed: 'border-amber-400/40 bg-amber-400/15 text-amber-200',
+  pending_payment: 'border-slate-400/40 bg-slate-400/15 text-slate-200',
+  confirmed: 'border-amber-400/40 bg-amber-400/15 text-amber-200',
+  failed: 'border-red-400/40 bg-red-400/15 text-red-200',
+  cancelled: 'border-slate-400/40 bg-slate-400/15 text-slate-200',
   preparing: 'border-blue-400/40 bg-blue-400/15 text-blue-200',
   ready: 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200',
   delivered: 'border-green-400/40 bg-green-400/15 text-green-200',
@@ -30,6 +33,18 @@ const formatCurrency = (value) =>
   }).format(Number(value || 0));
 
 const formatTime = (value) => new Date(value).toLocaleTimeString();
+
+const paymentMethodLabels = {
+  razorpay: 'Razorpay',
+  upi: 'UPI',
+};
+
+const paymentStatusLabels = {
+  pending: 'Pending',
+  paid: 'Paid',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+};
 
 function OrderStatusPage() {
   const { id } = useParams();
@@ -102,7 +117,7 @@ function OrderStatusPage() {
 
             <div className="flex items-center gap-2">
               <span
-                className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${statusPillStyles[order.status] || statusPillStyles.placed}`}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${statusPillStyles[order.status] || statusPillStyles.confirmed}`}
               >
                 {order.status}
               </span>
@@ -183,7 +198,11 @@ function OrderStatusPage() {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#263a58] pt-4">
-            <p className="text-sm text-[#90a3bf]">Thank you! Your order is being tracked in real-time.</p>
+            <div className="text-sm text-[#90a3bf]">
+              <p>Thank you! Your order is being tracked in real-time.</p>
+              <p className="mt-1">Payment method: {paymentMethodLabels[order.paymentMethod] || 'Razorpay'}</p>
+              <p className="mt-1">Payment status: {paymentStatusLabels[order.paymentStatus] || 'Pending'}</p>
+            </div>
             <p className="text-2xl font-bold text-[#60a5fa]">Total: {formatCurrency(order.totalPrice)}</p>
           </div>
         </div>
