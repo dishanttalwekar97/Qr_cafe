@@ -86,18 +86,6 @@ function CheckoutPage() {
 }
 
 export default CheckoutPage;
-                <span>₹{item.quantity * item.price}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 border-t border-[var(--border)] pt-4">
-            <div className="flex justify-between text-sm text-[var(--text-muted)]">
-              <span>Subtotal</span>
-              <span>₹{subtotal.toFixed(2)}</span>
-            </div>
-            <div className="mt-2 flex justify-between text-sm text-[var(--text-muted)]">
-              <span>Payment</span>
-              <span>{paymentMethodLabels[form.paymentMethod]}</span>
             </div>
             <div className="mt-2 flex justify-between text-lg font-bold text-[var(--accent)]">
               <span>Total</span>
