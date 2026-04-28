@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
@@ -7,60 +6,31 @@ import UpiPaymentButton from '../../components/UpiPaymentButton';
 function CheckoutPage() {
   const navigate = useNavigate();
   const { items } = useCart();
-  const [form, setForm] = useState({
-    customerName: '',
-    phone: '',
-    instructions: '',
-  });
+  const [form, setForm] = useState({ customerName: '', phone: '', instructions: '' });
 
   useEffect(() => {
-    if (!items.length && window.location.pathname.includes('/checkout')) {
-      navigate('/cart', { replace: true });
-    }
+    if (!items.length && window.location.pathname.includes('/checkout')) navigate('/cart', { replace: true });
   }, [items, navigate]);
 
-  const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  };
+  const handleChange = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   return (
     <div className="page-shell px-4 py-6 md:px-6">
       <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.2fr,1fr]">
-        <form className="card-base p-5" onSubmit={e => e.preventDefault()}>
+        <form className="card-base p-5" onSubmit={(e) => e.preventDefault()}>
           <h1 className="mb-5 text-2xl font-semibold text-[var(--text-primary)]">Checkout</h1>
           <div className="space-y-4">
             <div>
               <label className="mb-2 block text-sm text-[var(--text-muted)]">Customer Name *</label>
-              <input
-                required
-                name="customerName"
-                value={form.customerName}
-                onChange={handleChange}
-                className="input-base"
-                placeholder="Enter your name"
-              />
+              <input required name="customerName" value={form.customerName} onChange={handleChange} className="input-base" placeholder="Enter your name" />
             </div>
             <div>
               <label className="mb-2 block text-sm text-[var(--text-muted)]">Phone *</label>
-              <input
-                required
-                name="phone"
-                value={form.phone}
-                onChange={handleChange}
-                className="input-base"
-                placeholder="Enter phone number"
-              />
+              <input required name="phone" value={form.phone} onChange={handleChange} className="input-base" placeholder="Enter phone number" />
             </div>
             <div>
               <label className="mb-2 block text-sm text-[var(--text-muted)]">Special Instructions</label>
-              <textarea
-                rows={4}
-                name="instructions"
-                value={form.instructions}
-                onChange={handleChange}
-                className="input-base"
-                placeholder="No onions, extra spicy, etc."
-              />
+              <textarea rows={4} name="instructions" value={form.instructions} onChange={handleChange} className="input-base" placeholder="No onions, extra spicy, etc." />
             </div>
             <div className="mt-6">
               <UpiPaymentButton customerName={form.customerName} phone={form.phone} instructions={form.instructions} />
@@ -79,19 +49,6 @@ function CheckoutPage() {
               </li>
             ))}
           </ul>
-        </aside>
-      </div>
-    </div>
-  );
-}
-
-export default CheckoutPage;
-            </div>
-            <div className="mt-2 flex justify-between text-lg font-bold text-[var(--accent)]">
-              <span>Total</span>
-              <span>₹{subtotal.toFixed(2)}</span>
-            </div>
-          </div>
         </aside>
       </div>
     </div>
