@@ -16,6 +16,22 @@ const orderSchema = new mongoose.Schema({
   tableNumber: { type: Number, required: true },
   customerName: { type: String, required: true, trim: true },
   phone: { type: String, required: true, trim: true },
+  paymentMethod: {
+    type: String,
+    enum: ['razorpay', 'upi'],
+    default: 'razorpay',
+  },
+  paymentStatus: {
+    type: String,
+    enum: ['pending', 'paid', 'failed', 'cancelled'],
+    default: 'pending',
+  },
+  razorpayOrderId: { type: String },
+  razorpayPaymentId: { type: String },
+  razorpaySignature: { type: String },
+  failureReason: { type: String },
+  processedWebhookEventIds: { type: [String], default: [] },
+  paidAt: { type: Date, default: null },
   instructions: { type: String, default: '' },
   items: {
     type: [orderItemSchema],
@@ -27,13 +43,16 @@ const orderSchema = new mongoose.Schema({
   totalPrice: { type: Number, required: true, min: 0 },
   status: {
     type: String,
-    enum: ['placed', 'preparing', 'ready', 'delivered'],
-    default: 'placed',
+    enum: ['pending_payment', 'confirmed', 'failed', 'cancelled', 'preparing', 'ready', 'delivered'],
+    default: 'pending_payment',
   },
-  createdAt: { type: Date, default: Date.now },
+}, {
+  timestamps: true,
 });
 
 orderSchema.index({ tenantId: 1, createdAt: -1 });
 orderSchema.index({ tenantId: 1, tableId: 1, createdAt: -1 });
+orderSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+orderSchema.index({ razorpayOrderId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('Order', orderSchema);

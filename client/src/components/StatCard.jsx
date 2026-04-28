@@ -12,20 +12,28 @@ function StatCard({
 
   const toneStyles = {
     cyan: {
-      icon: 'from-cyan-500/25 to-sky-500/10 text-cyan-300 border-cyan-300/30',
-      value: 'text-cyan-100',
+      card: 'border-[#d6ebe9] bg-[linear-gradient(145deg,#ffffff_0%,#edf9f8_100%)]',
+      icon: 'bg-[#dff7f4] text-[#129c8c]',
+      value: 'text-[#1f1a16]',
+      trend: 'text-[#129c8c]',
     },
     violet: {
-      icon: 'from-violet-500/25 to-indigo-500/10 text-violet-300 border-violet-300/30',
-      value: 'text-violet-100',
+      card: 'border-[#e4dcf6] bg-[linear-gradient(145deg,#ffffff_0%,#f4f0ff_100%)]',
+      icon: 'bg-[#ede7ff] text-[#6f5bd3]',
+      value: 'text-[#1f1a16]',
+      trend: 'text-[#6f5bd3]',
     },
     emerald: {
-      icon: 'from-emerald-500/25 to-teal-500/10 text-emerald-300 border-emerald-300/30',
-      value: 'text-emerald-100',
+      card: 'border-[#dcead7] bg-[linear-gradient(145deg,#ffffff_0%,#eef8eb_100%)]',
+      icon: 'bg-[#e3f7dd] text-[#3f9a3b]',
+      value: 'text-[#1f1a16]',
+      trend: 'text-[#3f9a3b]',
     },
     amber: {
-      icon: 'from-amber-500/25 to-orange-500/10 text-amber-300 border-amber-300/30',
-      value: 'text-amber-100',
+      card: 'border-[#efdcc7] bg-[linear-gradient(145deg,#fffdf8_0%,#fff2df_100%)]',
+      icon: 'bg-[#fff0da] text-[#ca7a22]',
+      value: 'text-[#1f1a16]',
+      trend: 'text-[#ca7a22]',
     },
   };
 
@@ -35,20 +43,20 @@ function StatCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl border border-[#2a3552] bg-[#0f1628]/95 p-5 shadow-[0_12px_30px_rgba(0,0,0,0.32)]"
+      className={`rounded-[28px] border p-5 shadow-[0_14px_34px_rgba(90,50,20,0.08)] ${activeTone.card}`}
     >
       <div className="mb-4 flex items-center justify-between">
-        <div className={`rounded-xl border bg-gradient-to-br p-3 ${activeTone.icon}`}>
+        <div className={`rounded-2xl p-3 ${activeTone.icon}`}>
           <Icon size={20} />
         </div>
-        <span className={`text-xs font-semibold ${trendPositive ? 'text-emerald-300' : 'text-rose-300'}`}>
+        <span className={`text-xs font-semibold ${trendPositive ? activeTone.trend : 'text-rose-500'}`}>
           {trend}
         </span>
       </div>
 
-      <p className="text-sm text-[#9eb0cc]">{label}</p>
+      <p className="text-sm font-medium text-[#7f6f63]">{label}</p>
       <h3 className={`mt-2 text-3xl font-bold ${activeTone.value}`}>{value}</h3>
-      {helperText ? <p className="mt-2 text-xs text-[#8296b4]">{helperText}</p> : null}
+      {helperText ? <p className="mt-2 text-xs text-[#998678]">{helperText}</p> : null}
     </motion.div>
   );
 }

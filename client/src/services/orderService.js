@@ -1,7 +1,17 @@
 import api from './api';
 
-export const placeOrder = async (qrToken, payload) => {
-  const { data } = await api.post(`/api/orders/scan/${qrToken}`, payload);
+export const createRazorpayOrder = async (qrToken, payload) => {
+  const { data } = await api.post(`/api/orders/scan/${qrToken}/razorpay/order`, payload);
+  return data;
+};
+
+export const verifyRazorpayPayment = async (qrToken, payload) => {
+  const { data } = await api.post(`/api/orders/scan/${qrToken}/razorpay/verify`, payload);
+  return data;
+};
+
+export const updatePendingPaymentStatus = async (qrToken, payload) => {
+  const { data } = await api.post(`/api/orders/scan/${qrToken}/razorpay/status`, payload);
   return data;
 };
 

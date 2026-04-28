@@ -1,11 +1,14 @@
 const express = require('express');
 const {
-  placeOrder,
+  createRazorpayCheckoutOrder,
+  handleRazorpayWebhook,
+  markPaymentAttemptState,
   getOrders,
   getOrderById,
   getPublicOrderById,
   getKitchenOrders,
   updateOrderStatus,
+  verifyRazorpayPaymentAndConfirmOrder,
 } = require('../controllers/orderController');
 const { protect } = require('../middleware/authMiddleware');
 const {
@@ -15,7 +18,10 @@ const {
 
 const router = express.Router();
 
-router.post('/scan/:qrToken', requirePublicCafeContext, placeOrder);
+router.post('/razorpay/webhook', handleRazorpayWebhook);
+router.post('/scan/:qrToken/razorpay/order', requirePublicCafeContext, createRazorpayCheckoutOrder);
+router.post('/scan/:qrToken/razorpay/verify', requirePublicCafeContext, verifyRazorpayPaymentAndConfirmOrder);
+router.post('/scan/:qrToken/razorpay/status', requirePublicCafeContext, markPaymentAttemptState);
 router.get('/scan/:qrToken/:id', requirePublicCafeContext, getPublicOrderById);
 router.get('/', protect, attachAuthenticatedCafeContext, getOrders);
 router.get('/kitchen/live', protect, attachAuthenticatedCafeContext, getKitchenOrders);

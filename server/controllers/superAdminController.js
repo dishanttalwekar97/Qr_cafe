@@ -5,6 +5,7 @@ const Admin = require('../models/Admin');
 const Order = require('../models/Order');
 const SuperAdmin = require('../models/SuperAdmin');
 const Tenant = require('../models/Tenant');
+const { createSubAccount, createSubAccountOnboardingLink } = require('../utils/razorpay');
 
 const PLATFORM_FEE_RATE = 0.1;
 const PAYMENT_GATEWAY_COST_RATE = 0.03;
@@ -286,6 +287,71 @@ const createCafe = async (req, res, next) => {
   }
 };
 
+// Superadmin: create Razorpay sub-account for a tenant
+const createTenantRazorpaySubAccount = async (req, res, next) => {
+  try {
+    const tenantId = req.params.id;
+    const tenant = await Tenant.findById(tenantId);
+    if (!tenant) return res.status(404).json({ message: 'Cafe not found.' });
+
+    const { name, email, contact } = req.body;
+    const payload = {
+      name: String(name || tenant.name).trim(),
+      email: String(email || '').trim(),
+      contact: String(contact || '').trim(),
+      type: 'merchant',
+    };
+
+    const result = await createSubAccount(payload);
+    if (!result || !result.id) return res.status(500).json({ message: 'Failed to create sub-account' });
+
+    tenant.razorpayAccountId = result.id;
+    await tenant.save();
+
+    return res.json({ ok: true, subAccount: result });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Superadmin: create onboarding link for tenant's sub-account
+const createTenantOnboardingLink = async (req, res, next) => {
+  try {
+    const tenantId = req.params.id;
+    const tenant = await Tenant.findById(tenantId);
+    if (!tenant || !tenant.razorpayAccountId) return res.status(400).json({ message: 'Tenant or sub-account not found.' });
+
+    const { redirectUrl } = req.body;
+    const payload = { redirect_url: redirectUrl || process.env.FRONTEND_URL || 'http://localhost:5173' };
+
+    const link = await createSubAccountOnboardingLink(tenant.razorpayAccountId, payload);
+    return res.json({ ok: true, link });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Superadmin: update tenant subscription status (manual override)
+const updateTenantSubscriptionStatus = async (req, res, next) => {
+  try {
+    const tenantId = req.params.id;
+    const { subscriptionStatus } = req.body;
+    if (!['active', 'inactive', 'past_due'].includes(subscriptionStatus)) {
+      return res.status(400).json({ message: 'Invalid subscription status.' });
+    }
+
+    const tenant = await Tenant.findById(tenantId);
+    if (!tenant) return res.status(404).json({ message: 'Tenant not found.' });
+
+    tenant.subscriptionStatus = subscriptionStatus;
+    await tenant.save();
+
+    return res.json({ ok: true, subscriptionStatus: tenant.subscriptionStatus });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const updateCafeAccess = async (req, res, next) => {
   try {
     const tenantId = req.params.id;
@@ -380,4 +446,7 @@ module.exports = {
   getCafeAnalytics,
   createCafe,
   updateCafeAccess,
+  createTenantRazorpaySubAccount,
+  createTenantOnboardingLink,
+  updateTenantSubscriptionStatus,
 };

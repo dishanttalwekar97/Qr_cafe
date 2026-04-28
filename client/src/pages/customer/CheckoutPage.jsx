@@ -3,7 +3,17 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useOrder } from '../../context/OrderContext';
-import { placeOrder } from '../../services/orderService';
+import {
+  createRazorpayOrder,
+  updatePendingPaymentStatus,
+  verifyRazorpayPayment,
+} from '../../services/orderService';
+import { loadRazorpayCheckout } from '../../utils/loadRazorpayCheckout';
+
+const paymentMethodLabels = {
+  upi: 'UPI',
+  razorpay: 'All online methods',
+};
 
 function CheckoutPage() {
   const navigate = useNavigate();
@@ -14,14 +24,22 @@ function CheckoutPage() {
     customerName: '',
     phone: '',
     instructions: '',
+    paymentMethod: 'upi',
   });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    // Only redirect if cart is empty and user is still on the checkout page
+    // Prevent redirect if cart is cleared after successful order (since navigate to order-status already happens)
     if (!items.length) {
-      navigate(qrToken ? `/scan/${qrToken}` : '/admin/login', { replace: true });
+      // Check if current path is /checkout (to avoid redirecting from order-status page)
+      if (window.location.pathname.includes('/checkout')) {
+        navigate(qrToken ? `/scan/${qrToken}` : '/admin/login', { replace: true });
+      }
     }
-  }, [items.length, navigate, qrToken]);
+    // Only run on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -36,19 +54,102 @@ function CheckoutPage() {
         customerName: form.customerName,
         phone: form.phone,
         instructions: form.instructions,
+        paymentMethod: form.paymentMethod,
         items: items.map((item) => ({
           menuItem: item._id,
           quantity: item.quantity,
         })),
       };
 
-      const order = await placeOrder(qrToken, payload);
-      setCurrentOrder(order);
-      clearCart();
-      toast.success('Order placed successfully!');
-      navigate(`/order-status/${order._id}`);
-    } catch {
-      toast.error('Failed to place order');
+      const scriptLoaded = await loadRazorpayCheckout();
+      if (!scriptLoaded || !window.Razorpay) {
+        throw new Error('Unable to load Razorpay checkout.');
+      }
+
+      const razorpayConfig = await createRazorpayOrder(qrToken, payload);
+
+      await new Promise((resolve, reject) => {
+        const finalizeFailure = async (paymentStatus, failureReason, razorpayPaymentId = '') => {
+          try {
+            await updatePendingPaymentStatus(qrToken, {
+              orderId: razorpayConfig.orderId,
+              paymentStatus,
+              razorpayPaymentId,
+              failureReason,
+            });
+          } catch {
+            // Best-effort status sync only.
+          }
+        };
+
+        const isUpiCheckout = form.paymentMethod === 'upi';
+
+        const razorpay = new window.Razorpay({
+          key: razorpayConfig.keyId,
+          amount: razorpayConfig.amount,
+          currency: razorpayConfig.currency,
+          name: 'Cafe Order System',
+          description: razorpayConfig.description,
+          order_id: razorpayConfig.razorpayOrderId,
+          handler: async (response) => {
+            try {
+              const order = await verifyRazorpayPayment(qrToken, {
+                orderId: razorpayConfig.orderId,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              });
+              setCurrentOrder(order);
+              toast.success('Payment verified and order confirmed!');
+              navigate(`/order-status/${order._id}`);
+              // Delay clearCart to avoid race with navigation
+              setTimeout(() => clearCart(), 500);
+              resolve();
+            } catch (error) {
+              await finalizeFailure('failed', error?.message, response.razorpay_payment_id);
+              reject(error);
+            }
+          },
+          modal: {
+            ondismiss: async () => {
+              await finalizeFailure('cancelled', 'checkout_closed_by_user');
+              reject(new Error('Payment cancelled before order confirmation.'));
+            },
+          },
+          prefill: {
+            name: razorpayConfig.customerName,
+            contact: razorpayConfig.phone,
+          },
+          config: isUpiCheckout
+            ? {
+                display: {
+                  sequence: ['upi'],
+                  preferences: {
+                    show_default_blocks: false,
+                  },
+                },
+              }
+            : undefined,
+          notes: {
+            internalOrderId: razorpayConfig.orderId,
+            tableNumber: String(tableNumber || ''),
+          },
+          theme: {
+            color: '#c2742d',
+          },
+        });
+
+        razorpay.on('payment.failed', async (response) => {
+          const paymentId = response?.error?.metadata?.payment_id || '';
+          const reason = response?.error?.description || 'payment_failed';
+          await finalizeFailure('failed', reason, paymentId);
+          reject(new Error('Payment failed. Please try again.'));
+        });
+
+        razorpay.open();
+      });
+    } catch (error) {
+      toast.error(error?.message || 'Failed to place order');
     } finally {
       setSubmitting(false);
     }
@@ -86,6 +187,45 @@ function CheckoutPage() {
             </div>
 
             <div>
+              <label className="mb-2 block text-sm text-[var(--text-muted)]">Payment Method</label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {Object.entries(paymentMethodLabels).map(([value, label]) => {
+                  const active = form.paymentMethod === value;
+                  return (
+                    <label
+                      key={value}
+                      className={`cursor-pointer rounded-2xl border p-4 transition ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                          : 'border-[var(--border)] bg-white'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={value}
+                        checked={active}
+                        onChange={handleChange}
+                        className="sr-only"
+                      />
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-medium text-[var(--text-primary)]">{label}</span>
+                        <span className="text-xs uppercase tracking-wide text-[var(--text-muted)]">
+                          {value === 'upi' ? 'App / QR' : 'Cards / UPI / more'}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-[var(--text-muted)]">
+                        {value === 'upi'
+                          ? 'On mobile, Razorpay will open supported UPI apps. On desktop, customers can scan the QR code.'
+                          : 'Show the full Razorpay checkout with all enabled payment options.'}
+                      </p>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
               <label className="mb-2 block text-sm text-[var(--text-muted)]">Special Instructions</label>
               <textarea
                 rows={4}
@@ -98,7 +238,7 @@ function CheckoutPage() {
             </div>
 
             <button type="submit" className="btn-primary w-full" disabled={submitting}>
-              {submitting ? 'Confirming...' : 'Confirm Order'}
+              {submitting ? 'Processing...' : 'Pay & Confirm Order'}
             </button>
           </div>
         </form>
@@ -119,6 +259,10 @@ function CheckoutPage() {
             <div className="flex justify-between text-sm text-[var(--text-muted)]">
               <span>Subtotal</span>
               <span>₹{subtotal.toFixed(2)}</span>
+            </div>
+            <div className="mt-2 flex justify-between text-sm text-[var(--text-muted)]">
+              <span>Payment</span>
+              <span>{paymentMethodLabels[form.paymentMethod]}</span>
             </div>
             <div className="mt-2 flex justify-between text-lg font-bold text-[var(--accent)]">
               <span>Total</span>

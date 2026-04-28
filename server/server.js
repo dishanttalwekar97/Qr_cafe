@@ -18,6 +18,7 @@ const tableRoutes = require('./routes/tableRoutes');
 const socketHandler = require('./socket/socketHandler');
 const billingRoutes = require('./routes/billingRoutes');
 const superAdminRoutes = require('./routes/superAdminRoutes');
+const cafeRoutes = require('./routes/cafeRoutes');
 
 const app = express();
 const server = http.createServer(app);
@@ -39,6 +40,7 @@ app.use('/api', (_req, res, next) => {
   });
   next();
 });
+app.use('/api/orders/razorpay/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(morgan('dev'));
@@ -51,6 +53,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/tables', tableRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/super-admin', superAdminRoutes);
+app.use('/api/cafes', cafeRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, message: 'Smart QR Cafe API is running.' });

@@ -151,6 +151,47 @@ function SuperAdminDashboard() {
     }
   };
 
+  const handleCreateSubAccount = async () => {
+    if (!selectedCafeId) return;
+    try {
+      setSavingAccess(true);
+      const payload = { name: accessForm.cafeName, email: '', contact: '' };
+      await createTenantRazorpaySubAccount(selectedCafeId, payload, token);
+      toast.success('Razorpay sub-account created.');
+      await loadDashboard(token, selectedCafeId);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create sub-account.');
+    } finally {
+      setSavingAccess(false);
+    }
+  };
+
+  const handleCreateOnboardingLink = async () => {
+    if (!selectedCafeId) return;
+    try {
+      const { link } = await createTenantOnboardingLink(selectedCafeId, { redirectUrl: window.location.origin }, token);
+      const url = link?.short_url || link?.url || link?.redirect_url || link?.onboarding_url || '';
+      if (url) {
+        window.open(url, '_blank');
+      } else {
+        toast.success('Onboarding link generated.');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to generate onboarding link.');
+    }
+  };
+
+  const handleUpdateSubscriptionStatus = async (newStatus) => {
+    if (!selectedCafeId) return;
+    try {
+      await updateTenantSubscriptionStatus(selectedCafeId, { subscriptionStatus: newStatus }, token);
+      toast.success('Subscription status updated.');
+      await loadDashboard(token, selectedCafeId);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update subscription status.');
+    }
+  };
+
   const handleCreateCafe = async (event) => {
     event.preventDefault();
     setCreatingCafe(true);
@@ -486,6 +527,12 @@ function SuperAdminDashboard() {
                     <div className="mt-1 text-sm text-[#97acc8]">
                       Payment Status: {analytics.cafe?.paymentStatus}
                     </div>
+                    <div className="mt-2 text-sm text-[#97acc8]">
+                      Razorpay Account: {selectedCafe?.razorpayAccountId || 'Not configured'}
+                    </div>
+                    <div className="mt-2 text-sm text-[#97acc8]">
+                      KYC Status: {selectedCafe?.kycStatus || 'pending'}
+                    </div>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -548,6 +595,42 @@ function SuperAdminDashboard() {
                       ) : (
                         <div className="text-sm text-[#97acc8]">No orders yet for this cafe.</div>
                       )}
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl bg-[#0a1423] p-4">
+                    <h3 className="text-sm font-semibold text-[#dbe8f8]">Payments & Onboarding</h3>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCreateSubAccount}
+                        disabled={!selectedCafe || savingAccess}
+                        className="rounded-xl bg-[#7dd3fc] px-3 py-2 text-sm font-semibold text-[#06111b]"
+                      >
+                        Create Razorpay Sub-account
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleCreateOnboardingLink}
+                        disabled={!selectedCafe}
+                        className="rounded-xl bg-[#86efac] px-3 py-2 text-sm font-semibold text-[#07210f]"
+                      >
+                        Open Onboarding Link
+                      </button>
+
+                      <div className="ml-2 flex items-center gap-2">
+                        <select
+                          defaultValue={selectedCafe?.subscriptionStatus || 'inactive'}
+                          onChange={(e) => handleUpdateSubscriptionStatus(e.target.value)}
+                          className="rounded-xl bg-[#081623] px-3 py-2 text-sm"
+                        >
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                          <option value="past_due">Past Due</option>
+                        </select>
+                        <span className="text-sm text-[#97acc8]">Set subscription status</span>
+                      </div>
                     </div>
                   </div>
                 </div>
