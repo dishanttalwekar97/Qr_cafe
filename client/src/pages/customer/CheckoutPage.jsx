@@ -3,12 +3,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useOrder } from '../../context/OrderContext';
-import {
-  createRazorpayOrder,
-  updatePendingPaymentStatus,
-  verifyRazorpayPayment,
-} from '../../services/orderService';
-import { loadRazorpayCheckout } from '../../utils/loadRazorpayCheckout';
+import UpiPaymentButton from '../../components/UpiPaymentButton';
 
 const paymentMethodLabels = {
   upi: 'UPI',
@@ -85,70 +80,69 @@ function CheckoutPage() {
         const isUpiCheckout = form.paymentMethod === 'upi';
 
         const razorpay = new window.Razorpay({
-          key: razorpayConfig.keyId,
-          amount: razorpayConfig.amount,
-          currency: razorpayConfig.currency,
-          name: 'Cafe Order System',
-          description: razorpayConfig.description,
-          order_id: razorpayConfig.razorpayOrderId,
-          handler: async (response) => {
-            try {
-              const order = await verifyRazorpayPayment(qrToken, {
-                orderId: razorpayConfig.orderId,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              });
-              setCurrentOrder(order);
-              toast.success('Payment verified and order confirmed!');
-              navigate(`/order-status/${order._id}`);
-              // Delay clearCart to avoid race with navigation
-              setTimeout(() => clearCart(), 500);
-              resolve();
-            } catch (error) {
-              await finalizeFailure('failed', error?.message, response.razorpay_payment_id);
-              reject(error);
-            }
-          },
-          modal: {
-            ondismiss: async () => {
-              await finalizeFailure('cancelled', 'checkout_closed_by_user');
-              reject(new Error('Payment cancelled before order confirmation.'));
-            },
-          },
-          prefill: {
-            name: razorpayConfig.customerName,
-            contact: razorpayConfig.phone,
-          },
-          config: isUpiCheckout
-            ? {
-                display: {
-                  sequence: ['upi'],
-                  preferences: {
-                    show_default_blocks: false,
-                  },
-                },
-              }
-            : undefined,
-          notes: {
-            internalOrderId: razorpayConfig.orderId,
-            tableNumber: String(tableNumber || ''),
-          },
-          theme: {
-            color: '#c2742d',
-          },
-        });
+          return (
+            <div className="page-shell px-4 py-6 md:px-6">
+              <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.2fr,1fr]">
+                <form className="card-base p-5">
+                  <h1 className="mb-5 text-2xl font-semibold text-[var(--text-primary)]">Checkout</h1>
 
-        razorpay.on('payment.failed', async (response) => {
-          const paymentId = response?.error?.metadata?.payment_id || '';
-          const reason = response?.error?.description || 'payment_failed';
-          await finalizeFailure('failed', reason, paymentId);
-          reject(new Error('Payment failed. Please try again.'));
-        });
+                  <div className="space-y-4">
+                    <div>
+                      <label className="mb-2 block text-sm text-[var(--text-muted)]">Customer Name *</label>
+                      <input
+                        required
+                        name="customerName"
+                        value={form.customerName}
+                        onChange={handleChange}
+                        className="input-base"
+                        placeholder="Enter your name"
+                      />
+                    </div>
 
-        razorpay.open();
-      });
-    } catch (error) {
+                    <div>
+                      <label className="mb-2 block text-sm text-[var(--text-muted)]">Phone *</label>
+                      <input
+                        required
+                        name="phone"
+                        value={form.phone}
+                        onChange={handleChange}
+                        className="input-base"
+                        placeholder="Enter phone number"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-2 block text-sm text-[var(--text-muted)]">Special Instructions</label>
+                      <textarea
+                        rows={4}
+                        name="instructions"
+                        value={form.instructions}
+                        onChange={handleChange}
+                        className="input-base"
+                        placeholder="No onions, extra spicy, etc."
+                      />
+                    </div>
+
+                    {/* UPI Payment Button */}
+                    <div className="mt-6">
+                      <UpiPaymentButton />
+                    </div>
+                  </div>
+                </form>
+
+                <aside className="card-base h-fit p-5">
+                  <h2 className="mb-4 text-lg font-semibold text-[var(--text-primary)]">Order Summary</h2>
+                  <ul className="space-y-2 text-sm text-[var(--text-primary)]">
+                    {items.map((item) => (
+                      <li key={item._id} className="flex justify-between">
+                        <span>
+                          {item.quantity} × {item.name}
+                        </span>
+                        <span>₹{item.quantity * item.price}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 border-t border-[var(--border)] pt-4">
       toast.error(error?.message || 'Failed to place order');
     } finally {
       setSubmitting(false);
