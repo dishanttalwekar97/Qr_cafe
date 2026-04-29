@@ -13,7 +13,7 @@ export default function OrderSummaryPanel({
 }) {
   const navigate = useNavigate();
   const { items, subtotal, qrToken } = useCart();
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
   const [loading, setLoading] = useState(false);
 
   const total = subtotal;

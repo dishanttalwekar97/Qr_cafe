@@ -20,8 +20,8 @@ function CheckoutPage() {
   return (
     <div className="page-shell px-4 py-6 md:px-6">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <div>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="order-2 sm:order-1">
             <h1 className="text-3xl font-semibold text-[var(--text-primary)]">Checkout</h1>
             <p className="mt-2 text-sm text-[var(--text-muted)]">
               Review your order details and confirm payment for Table #{tableNumber || 'N/A'}.
@@ -31,7 +31,7 @@ function CheckoutPage() {
           <button
             type="button"
             onClick={() => navigate('/cart')}
-            className="btn-ghost inline-flex items-center gap-2"
+            className="order-1 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-elevated)] sm:order-2 sm:w-auto"
           >
             <ArrowLeft size={16} />
             Back to Cart
