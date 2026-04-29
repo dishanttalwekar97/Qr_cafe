@@ -5,30 +5,30 @@ const normalizeQrToken = (value) => String(value || '').trim();
 const buildTableRoom = ({ tenantId, tableId }) => `table-${tenantId}-${tableId}`;
 const buildAdminRoom = (tenantId) => `admin-${tenantId}`;
 
-const attachAuthenticatedCafeContext = (req, res, next) => {
+const attachAuthenticatedCafeContext = async (req, res, next) => {
   if (!req.user?.tenantId) {
     return res.status(401).json({ message: 'Unauthorized: cafe context missing.' });
   }
 
-  // attach basic tenant info; include razorpay account if available
-  const Tenant = require('../models/Tenant');
-  Tenant.findById(req.user.tenantId)
-    .select('_id razorpayAccountId kycStatus subscriptionStatus')
-    .lean()
-    .then((tenant) => {
-      req.cafeContext = {
-        cafeId: req.user.tenantId,
-        tenantId: req.user.tenantId,
-        source: 'auth',
-        razorpayAccountId: tenant?.razorpayAccountId || '',
-        kycStatus: tenant?.kycStatus || 'pending',
-        subscriptionStatus: tenant?.subscriptionStatus || 'inactive',
-      };
-      return next();
-    })
-    .catch(next);
+  try {
+    const Tenant = require('../models/Tenant');
+    const tenant = await Tenant.findById(req.user.tenantId)
+      .select('_id razorpayAccountId kycStatus subscriptionStatus')
+      .lean();
 
-  return next();
+    req.cafeContext = {
+      cafeId: req.user.tenantId,
+      tenantId: req.user.tenantId,
+      source: 'auth',
+      razorpayAccountId: tenant?.razorpayAccountId || '',
+      kycStatus: tenant?.kycStatus || 'pending',
+      subscriptionStatus: tenant?.subscriptionStatus || 'inactive',
+    };
+
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 };
 
 const requirePublicCafeContext = async (req, res, next) => {

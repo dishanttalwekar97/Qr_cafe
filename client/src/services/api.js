@@ -4,8 +4,15 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
 });
 
+const isPublicScanRequest = (config) =>
+  String(config?.url || '').includes('/scan/');
+
 api.interceptors.request.use(
   (config) => {
+    if (config.skipAuth || isPublicScanRequest(config)) {
+      return config;
+    }
+
     const existingAuthorization =
       config.headers?.Authorization || config.headers?.authorization;
     const token = localStorage.getItem('token');
@@ -20,7 +27,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestConfig = error.config || {};
+
+    if (error.response?.status === 401 && !requestConfig.skipAuth && !isPublicScanRequest(requestConfig)) {
       localStorage.removeItem('token');
       localStorage.removeItem('admin');
       const isSuperAdminRoute = window.location.pathname.startsWith('/super-admin');

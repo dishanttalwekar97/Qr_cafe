@@ -3,12 +3,21 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const CartContext = createContext(null);
 
 const CART_SESSION_KEY = 'smart-qr-cart';
+const EMPTY_CART_STATE = { items: [], tableNumber: null, cafeCode: '', qrToken: '' };
+
+const readStoredCart = () => {
+  try {
+    const raw = sessionStorage.getItem(CART_SESSION_KEY);
+    return raw ? JSON.parse(raw) : EMPTY_CART_STATE;
+  } catch (error) {
+    console.warn('Failed to parse stored cart session, clearing it.', error);
+    sessionStorage.removeItem(CART_SESSION_KEY);
+    return EMPTY_CART_STATE;
+  }
+};
 
 export const CartProvider = ({ children }) => {
-  const [state, setState] = useState(() => {
-    const raw = sessionStorage.getItem(CART_SESSION_KEY);
-    return raw ? JSON.parse(raw) : { items: [], tableNumber: null, cafeCode: '', qrToken: '' };
-  });
+  const [state, setState] = useState(readStoredCart);
 
   useEffect(() => {
     sessionStorage.setItem(CART_SESSION_KEY, JSON.stringify(state));

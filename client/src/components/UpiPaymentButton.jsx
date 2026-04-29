@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 
-// Use VITE_RAZORPAY_KEY for Vite projects
-const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY || process.env.REACT_APP_RAZORPAY_KEY;
+const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY || '';
 
 const UpiPaymentButton = () => {
   const [loading, setLoading] = useState(false);
@@ -20,6 +19,10 @@ const UpiPaymentButton = () => {
   const handlePayment = async () => {
     setLoading(true);
     try {
+      if (!RAZORPAY_KEY) {
+        throw new Error('Razorpay key is missing. Set VITE_RAZORPAY_KEY in the client environment.');
+      }
+
       // 1. Create order on backend
       const res = await fetch('/api/create-order', { method: 'POST' });
       const data = await res.json();

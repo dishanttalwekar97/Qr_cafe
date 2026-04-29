@@ -20,7 +20,7 @@ const buildReceipt = (prefix) =>
   `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
 
 const sanitizeFailureReason = (value) => String(value || '').trim().slice(0, 200);
-const SUPPORTED_PAYMENT_METHODS = ['razorpay', 'upi'];
+const SUPPORTED_PAYMENT_METHODS = ['razorpay', 'upi', 'cod'];
 
 const buildOrderDraft = async (req, payload) => {
   const { customerName, phone, instructions, items, paymentMethod } = payload;
@@ -152,6 +152,34 @@ const finalizePaidOrder = async ({ req, order, razorpayPaymentId, razorpaySignat
 
   emitOrderUpdate(req, order);
   return order;
+};
+
+const createCashOrder = async (req, res, next) => {
+  try {
+    const draft = await buildOrderDraft(req, {
+      ...req.body,
+      paymentMethod: 'cod',
+    });
+
+    const order = await Order.create({
+      ...draft,
+      paymentMethod: 'cod',
+      status: 'confirmed',
+      paymentStatus: 'pending',
+    });
+
+    emitNewOrder(req, order);
+    emitOrderUpdate(req, order);
+
+    return res.status(201).json({
+      orderId: order._id,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      paymentMethod: order.paymentMethod,
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 const createRazorpayCheckoutOrder = async (req, res, next) => {
@@ -532,6 +560,7 @@ const updateOrderStatus = async (req, res, next) => {
 };
 
 module.exports = {
+  createCashOrder,
   createRazorpayCheckoutOrder,
   verifyRazorpayPaymentAndConfirmOrder,
   markPaymentAttemptState,

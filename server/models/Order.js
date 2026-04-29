@@ -18,7 +18,7 @@ const orderSchema = new mongoose.Schema({
   phone: { type: String, required: true, trim: true },
   paymentMethod: {
     type: String,
-    enum: ['razorpay', 'upi'],
+    enum: ['razorpay', 'upi', 'cod'],
     default: 'razorpay',
   },
   paymentStatus: {
