@@ -24,6 +24,11 @@ export const createSuperAdminCafe = async (payload, token) => {
   return data;
 };
 
+export const deleteSuperAdminCafe = async (cafeId, token) => {
+  const { data } = await api.delete(`/api/super-admin/cafes/${cafeId}`, withToken(token));
+  return data;
+};
+
 export const getSuperAdminCafeAnalytics = async (cafeId, token) => {
   const { data } = await api.get(
     `/api/super-admin/cafes/${cafeId}/analytics`,

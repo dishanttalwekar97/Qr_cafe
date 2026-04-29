@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import { Trash2 } from 'lucide-react';
 import {
+  createTenantOnboardingLink,
+  createTenantRazorpaySubAccount,
   createSuperAdminCafe,
+  deleteSuperAdminCafe,
   getSuperAdminCafeAnalytics,
   getSuperAdminCafes,
   getSuperAdminOverview,
   superAdminLogin,
+  updateTenantSubscriptionStatus,
   updateSuperAdminCafeAccess,
 } from '../../services/superAdminService';
 
@@ -45,6 +50,7 @@ function SuperAdminDashboard() {
   const [savingAccess, setSavingAccess] = useState(false);
   const [createForm, setCreateForm] = useState(emptyCreateForm);
   const [creatingCafe, setCreatingCafe] = useState(false);
+  const [deletingCafeId, setDeletingCafeId] = useState('');
 
   const selectedCafe = useMemo(
     () => cafes.find((cafe) => cafe._id === selectedCafeId) || null,
@@ -204,6 +210,27 @@ function SuperAdminDashboard() {
       toast.error(error.response?.data?.message || 'Failed to create cafe.');
     } finally {
       setCreatingCafe(false);
+    }
+  };
+
+  const handleDeleteCafe = async (cafeId, cafeName) => {
+    const confirmed = window.confirm(
+      `Delete cafe "${cafeName}"? This will remove its admin, menu, tables, and orders.`
+    );
+
+    if (!confirmed) return;
+
+    setDeletingCafeId(cafeId);
+    try {
+      await deleteSuperAdminCafe(cafeId, token);
+      toast.success('Cafe deleted successfully.');
+
+      const nextCafe = cafes.find((cafe) => cafe._id !== cafeId);
+      await loadDashboard(token, nextCafe?._id || '');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete cafe.');
+    } finally {
+      setDeletingCafeId('');
     }
   };
 
@@ -367,18 +394,20 @@ function SuperAdminDashboard() {
                     : 'text-red-300 bg-red-500/15';
 
                 return (
-                  <button
+                  <div
                     key={cafe._id}
-                    type="button"
-                    onClick={() => handleSelectCafe(cafe._id)}
-                    className={`w-full rounded-3xl border p-4 text-left transition ${
+                    className={`w-full rounded-3xl border p-4 transition ${
                       isSelected
                         ? 'border-[#7dd3fc] bg-[#13233b]'
                         : 'border-[#22314a] bg-[#0a1423] hover:border-[#3d587b]'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCafe(cafe._id)}
+                        className="flex-1 text-left"
+                      >
                         <div className="text-lg font-semibold">{cafe.name}</div>
                         <div className="mt-1 text-sm text-[#97acc8]">
                           Cafe Code: <span className="font-semibold text-white">{cafe.cafeCode}</span>
@@ -386,11 +415,22 @@ function SuperAdminDashboard() {
                         <div className="mt-1 text-sm text-[#97acc8]">
                           Admin: <span className="font-semibold text-white">{cafe.admin?.username || 'Not set'}</span>
                         </div>
-                      </div>
+                      </button>
 
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusTone}`}>
-                        {cafe.metrics?.paymentStatus || 'unknown'}
-                      </span>
+                      <div className="flex items-start gap-2">
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusTone}`}>
+                          {cafe.metrics?.paymentStatus || 'unknown'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCafe(cafe._id, cafe.name)}
+                          disabled={deletingCafeId === cafe._id}
+                          className="rounded-xl border border-red-400/30 bg-red-500/10 p-2 text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+                          title="Delete cafe"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mt-4 grid gap-3 sm:grid-cols-4">
@@ -417,7 +457,7 @@ function SuperAdminDashboard() {
                         </div>
                       </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
 
@@ -631,6 +671,17 @@ function SuperAdminDashboard() {
                         </select>
                         <span className="text-sm text-[#97acc8]">Set subscription status</span>
                       </div>
+                    </div>
+                    <div className="mt-4 border-t border-[#21314a] pt-4">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCafe(selectedCafe._id, selectedCafe.name)}
+                        disabled={deletingCafeId === selectedCafe._id}
+                        className="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-50"
+                      >
+                        <Trash2 size={16} />
+                        {deletingCafeId === selectedCafe._id ? 'Deleting...' : 'Delete This Cafe'}
+                      </button>
                     </div>
                   </div>
                 </div>
