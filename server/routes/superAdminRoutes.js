@@ -6,6 +6,7 @@ const {
   getCafes,
   getCafeAnalytics,
   createCafe,
+  deleteCafe,
   updateCafeAccess,
   createTenantRazorpaySubAccount,
   createTenantOnboardingLink,
@@ -19,6 +20,7 @@ router.post('/login', superLogin);
 router.get('/overview', superProtect, getOverview);
 router.get('/cafes', superProtect, getCafes);
 router.post('/cafes', superProtect, createCafe);
+router.delete('/cafes/:id', superProtect, deleteCafe);
 router.get('/cafes/:id/analytics', superProtect, getCafeAnalytics);
 router.put('/cafes/:id/access', superProtect, updateCafeAccess);
 router.post('/cafes/:id/razorpay/subaccount', superProtect, createTenantRazorpaySubAccount);

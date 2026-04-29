@@ -2,8 +2,10 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const Admin = require('../models/Admin');
+const MenuItem = require('../models/MenuItem');
 const Order = require('../models/Order');
 const SuperAdmin = require('../models/SuperAdmin');
+const Table = require('../models/Table');
 const Tenant = require('../models/Tenant');
 const { createSubAccount, createSubAccountOnboardingLink } = require('../utils/razorpay');
 
@@ -287,6 +289,37 @@ const createCafe = async (req, res, next) => {
   }
 };
 
+const deleteCafe = async (req, res, next) => {
+  try {
+    const tenantId = req.params.id;
+
+    const tenant = await Tenant.findById(tenantId);
+    if (!tenant) {
+      return res.status(404).json({ message: 'Cafe not found.' });
+    }
+
+    await Promise.all([
+      Admin.deleteMany({ tenantId }),
+      MenuItem.deleteMany({ tenantId }),
+      Order.deleteMany({ tenantId }),
+      Table.deleteMany({ tenantId }),
+    ]);
+
+    await Tenant.deleteOne({ _id: tenantId });
+
+    return res.json({
+      message: 'Cafe deleted successfully.',
+      deletedCafe: {
+        id: tenantId,
+        name: tenant.name,
+        cafeCode: tenant.cafeCode,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 // Superadmin: create Razorpay sub-account for a tenant
 const createTenantRazorpaySubAccount = async (req, res, next) => {
   try {
@@ -445,6 +478,7 @@ module.exports = {
   getCafes,
   getCafeAnalytics,
   createCafe,
+  deleteCafe,
   updateCafeAccess,
   createTenantRazorpaySubAccount,
   createTenantOnboardingLink,
