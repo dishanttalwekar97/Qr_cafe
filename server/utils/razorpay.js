@@ -49,7 +49,10 @@ const callRazorpay = async (path, options = {}) => {
       data?.error?.reason ||
       data?.error?.code ||
       'Razorpay request failed.';
-    const error = new Error(message);
+    const normalizedMessage = /authentication failed/i.test(String(message))
+      ? 'Razorpay authentication failed. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server/.env.'
+      : message;
+    const error = new Error(normalizedMessage);
     error.statusCode = response.status;
     throw error;
   }

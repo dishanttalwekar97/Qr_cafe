@@ -216,18 +216,18 @@ function AnalyticsPage() {
       setError('');
 
       try {
-        const params = {};
         const { start, end } = getRangeDates(appliedFilters);
+        const data = await getOrders();
+        const filtered = data.filter((order) => {
+          const createdAt = new Date(order.createdAt);
+          const isInRange = createdAt >= start && createdAt <= end;
+          const matchesStatus =
+            appliedFilters.status === 'all' || order.status === appliedFilters.status;
 
-        params.startDate = start.toISOString();
-        params.endDate = end.toISOString();
+          return isInRange && matchesStatus;
+        });
 
-        if (appliedFilters.status !== 'all') {
-          params.status = appliedFilters.status;
-        }
-
-        const data = await getOrders(params);
-        setOrders(data);
+        setOrders(filtered);
         setPage(1);
       } catch {
         setError('Unable to load analytics data. Please try again.');

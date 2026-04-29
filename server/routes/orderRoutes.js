@@ -1,5 +1,6 @@
 const express = require('express');
 const {
+  createCashOrder,
   createRazorpayCheckoutOrder,
   handleRazorpayWebhook,
   markPaymentAttemptState,
@@ -19,6 +20,7 @@ const {
 const router = express.Router();
 
 router.post('/razorpay/webhook', handleRazorpayWebhook);
+router.post('/scan/:qrToken/order', requirePublicCafeContext, createCashOrder);
 router.post('/scan/:qrToken/razorpay/order', requirePublicCafeContext, createRazorpayCheckoutOrder);
 router.post('/scan/:qrToken/razorpay/verify', requirePublicCafeContext, verifyRazorpayPaymentAndConfirmOrder);
 router.post('/scan/:qrToken/razorpay/status', requirePublicCafeContext, markPaymentAttemptState);

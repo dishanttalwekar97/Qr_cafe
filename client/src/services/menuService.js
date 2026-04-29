@@ -38,7 +38,7 @@ export const getMenu = async ({ qrToken }) => {
     return cached.promise;
   }
 
-  const request = api.get(`/api/menu/scan/${qrToken}`).then(({ data }) => {
+  const request = api.get(`/api/menu/scan/${qrToken}`, { skipAuth: true }).then(({ data }) => {
     const normalized = {
       ...data,
       items: Array.isArray(data.items) ? data.items.map(normalizeMenuItem) : [],

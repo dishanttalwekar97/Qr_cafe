@@ -1,55 +1,111 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import OrderSummaryPanel from '../../components/OrderSummaryPanel';
 import { useCart } from '../../context/CartContext';
-import UpiPaymentButton from '../../components/UpiPaymentButton';
 
 function CheckoutPage() {
   const navigate = useNavigate();
-  const { items } = useCart();
+  const { items, tableNumber } = useCart();
   const [form, setForm] = useState({ customerName: '', phone: '', instructions: '' });
 
   useEffect(() => {
-    if (!items.length && window.location.pathname.includes('/checkout')) navigate('/cart', { replace: true });
+    if (!items.length && window.location.pathname.includes('/checkout')) {
+      navigate('/cart', { replace: true });
+    }
   }, [items, navigate]);
 
   const handleChange = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   return (
     <div className="page-shell px-4 py-6 md:px-6">
-      <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[1.2fr,1fr]">
-        <form className="card-base p-5" onSubmit={(e) => e.preventDefault()}>
-          <h1 className="mb-5 text-2xl font-semibold text-[var(--text-primary)]">Checkout</h1>
-          <div className="space-y-4">
-            <div>
-              <label className="mb-2 block text-sm text-[var(--text-muted)]">Customer Name *</label>
-              <input required name="customerName" value={form.customerName} onChange={handleChange} className="input-base" placeholder="Enter your name" />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm text-[var(--text-muted)]">Phone *</label>
-              <input required name="phone" value={form.phone} onChange={handleChange} className="input-base" placeholder="Enter phone number" />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm text-[var(--text-muted)]">Special Instructions</label>
-              <textarea rows={4} name="instructions" value={form.instructions} onChange={handleChange} className="input-base" placeholder="No onions, extra spicy, etc." />
-            </div>
-            <div className="mt-6">
-              <UpiPaymentButton customerName={form.customerName} phone={form.phone} instructions={form.instructions} />
-            </div>
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold text-[var(--text-primary)]">Checkout</h1>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">
+              Review your order details and confirm payment for Table #{tableNumber || 'N/A'}.
+            </p>
           </div>
-        </form>
-        <aside className="card-base h-fit p-5">
-          <h2 className="mb-4 text-lg font-semibold text-[var(--text-primary)]">Order Summary</h2>
-          <ul className="space-y-2 text-sm text-[var(--text-primary)]">
-            {items.map((item) => (
-              <li key={item._id} className="flex justify-between">
-                <span>
-                  {item.quantity} × {item.name}
+
+          <button
+            type="button"
+            onClick={() => navigate('/cart')}
+            className="btn-ghost inline-flex items-center gap-2"
+          >
+            <ArrowLeft size={16} />
+            Back to Cart
+          </button>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1.15fr,0.85fr]">
+          <form className="card-base p-6 md:p-7" onSubmit={(e) => e.preventDefault()}>
+            <div className="border-b border-[var(--border)] pb-5">
+              <p className="text-sm font-medium text-[var(--accent-soft)]">Customer Details</p>
+              <h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">Contact information</h2>
+              <p className="mt-2 text-sm text-[var(--text-muted)]">
+                The cafe will use these details to identify and process your order.
+              </p>
+            </div>
+
+            <div className="mt-6 space-y-5">
+              <div className="grid gap-5 md:grid-cols-2">
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                    Customer Name
+                  </span>
+                  <input
+                    required
+                    name="customerName"
+                    value={form.customerName}
+                    onChange={handleChange}
+                    className="input-base"
+                    placeholder="Enter your full name"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                    Phone Number
+                  </span>
+                  <input
+                    required
+                    name="phone"
+                    value={form.phone}
+                    onChange={handleChange}
+                    className="input-base"
+                    placeholder="Enter your phone number"
+                  />
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                  Special Instructions
                 </span>
-                <span>₹{item.quantity * item.price}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
+                <textarea
+                  rows={5}
+                  name="instructions"
+                  value={form.instructions}
+                  onChange={handleChange}
+                  className="input-base"
+                  placeholder="Any notes for the cafe, such as less spicy or no onion."
+                />
+              </label>
+
+            </div>
+          </form>
+
+          <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className="card-base p-6">
+              <OrderSummaryPanel
+                customerName={form.customerName}
+                phone={form.phone}
+                instructions={form.instructions}
+              />
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );

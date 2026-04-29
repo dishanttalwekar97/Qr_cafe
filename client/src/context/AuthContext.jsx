@@ -4,12 +4,20 @@ import api from '../services/api';
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
-  const [admin, setAdmin] = useState(() => {
+const readStoredAdmin = () => {
+  try {
     const raw = localStorage.getItem('admin');
     return raw ? JSON.parse(raw) : null;
-  });
+  } catch (error) {
+    console.warn('Failed to parse stored admin session, clearing it.', error);
+    localStorage.removeItem('admin');
+    return null;
+  }
+};
+
+export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
+  const [admin, setAdmin] = useState(readStoredAdmin);
 
   const isAuthenticated = Boolean(token && admin);
 
