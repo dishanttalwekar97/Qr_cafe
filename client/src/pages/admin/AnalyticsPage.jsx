@@ -162,6 +162,7 @@ const buildRevenueBuckets = (orders, start, end, granularity) => {
   }
 
   orders.forEach((order) => {
+    if (['cancelled', 'failed'].includes(order.status)) return;
     const createdAt = new Date(order.createdAt);
     let bucketKey = '';
 
@@ -278,7 +279,8 @@ function AnalyticsPage() {
 
   const summary = useMemo(() => {
     const orderCount = orders.length;
-    const revenue = orders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0);
+    const validOrders = orders.filter((order) => !['cancelled', 'failed'].includes(order.status));
+    const revenue = validOrders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0);
     const avgOrderValue = orderCount ? revenue / orderCount : 0;
     const deliveredCount = orders.filter((order) => order.status === 'delivered').length;
     const completionRate = orderCount ? (deliveredCount / orderCount) * 100 : 0;

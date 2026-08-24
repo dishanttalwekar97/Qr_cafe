@@ -86,7 +86,7 @@ export default function OrderSummaryPanel({
               orderId,
               paymentStatus: 'failed',
               failureReason: err.message || 'verification_failed',
-            }).catch(() => {});
+            }).catch(() => { });
             alert(`Payment verification failed: ${err.message || ''}`);
           }
         },
@@ -97,7 +97,7 @@ export default function OrderSummaryPanel({
                 orderId,
                 paymentStatus: 'cancelled',
               });
-            } catch (_) {}
+            } catch (_) { }
           },
         },
         theme: { color: '#7b4b28' },
@@ -112,7 +112,7 @@ export default function OrderSummaryPanel({
             razorpayPaymentId: resp.error?.metadata?.payment_id || '',
             failureReason: resp.error?.description || 'payment_failed',
           });
-        } catch (_) {}
+        } catch (_) { }
 
         alert(`Payment failed: ${resp.error?.description || 'Unknown'}`);
       });

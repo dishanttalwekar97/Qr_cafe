@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart QR Cafe Ordering Platform - Premium Sales Presentation</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --soft: #94a3b8;
+      --accent: #f97316;
+      --accent-2: #fb923c;
+      --success: #22c55e;
+      --border: rgba(255,255,255,0.10);
+      --shadow: 0 18px 50px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(249,115,22,0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(59,130,246,0.14), transparent 24%),
+        linear-gradient(180deg, #0b1220, #0f172a 35%, #111827 100%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .deck {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    .slide {
+      background: linear-gradient(180deg, rgba(17,24,39,0.94), rgba(15,23,42,0.98));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 34px;
+      margin: 0 0 24px;
+      box-shadow: var(--shadow);
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+      margin-bottom: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(249,115,22,0.16);
+      color: #ffd8b0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      font-size: 44px;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 30px;
+      margin-bottom: 14px;
+    }
+
+    h3 {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 18px;
+      max-width: 820px;
+      margin-bottom: 24px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      background: linear-gradient(180deg, rgba(31,41,55,0.95), rgba(17,24,39,0.95));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      min-height: 100%;
+    }
+
+    .card p, li {
+      color: var(--muted);
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    li { margin-bottom: 8px; }
+
+    .highlight {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .stat .value {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .stat .label {
+      color: var(--soft);
+      font-size: 14px;
+    }
+
+    .pricing {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .plan {
+      position: relative;
+      border-radius: 18px;
+      padding: 22px;
+      background: linear-gradient(180deg, rgba(31,41,55,0.96), rgba(17,24,39,0.96));
+      border: 1px solid var(--border);
+    }
+
+    .plan.featured {
+      border-color: rgba(249,115,22,0.55);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 30px rgba(249,115,22,0.12);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: rgba(249,115,22,0.14);
+      color: #fed7aa;
+    }
+
+    .price {
+      font-size: 38px;
+      font-weight: 900;
+      margin: 10px 0 6px;
+    }
+
+    .price small {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .note {
+      color: var(--soft);
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .cta {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .button {
+      display: inline-block;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .button.secondary {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .footer {
+      color: var(--soft);
+      font-size: 13px;
+      margin-top: 18px;
+    }
+
+    .accent-list li::marker { color: var(--accent); }
+
+    @media print {
+      body { background: #fff; }
+      .deck { max-width: none; padding: 0; }
+      .slide {
+        margin: 0;
+        border-radius: 0;
+        box-shadow: none;
+        border: none;
+        min-height: 100vh;
+        page-break-after: always;
+      }
+      .slide:last-child { page-break-after: auto; }
+      .button { display: none; }
+    }
+
+    @media (max-width: 900px) {
+      .grid.two, .grid.three, .grid.four, .stats, .pricing { grid-template-columns: 1fr; }
+      h1 { font-size: 36px; }
+      .slide { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide">
+      <div class="eyebrow">Premium sales presentation</div>
+      <h1>Smart QR Cafe Ordering Platform</h1>
+      <p class="subtitle">
+        A premium digital ordering platform designed to help cafes serve faster, operate smarter,
+        and deliver a more modern customer experience with QR ordering, live kitchen flow,
+        and clear owner-level control.
+      </p>
+
+      <div class="grid two">
+        <div class="card">
+          <h3>What this platform delivers</h3>
+          <ul class="accent-list">
+            <li>Customers scan a QR code and place orders directly from their table</li>
+            <li>Orders reach the kitchen instantly for faster preparation</li>
+            <li>Owners and staff manage the full operation from one elegant dashboard</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Why it matters</h3>
+          <ul class="accent-list">
+            <li>Faster service and shorter waiting time</li>
+            <li>Less staff pressure during rush hours</li>
+            <li>Better order accuracy and a more premium customer experience</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="value">QR</div><div class="label">Table ordering</div></div>
+        <div class="stat"><div class="value">Live</div><div class="label">Kitchen updates</div></div>
+        <div class="stat"><div class="value">24/7</div><div class="label">Self-service access</div></div>
+        <div class="stat"><div class="value">Data</div><div class="label">Analytics & insights</div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Business value</div>
+      <h2>What this solves for a growing cafe</h2>
+      <div class="grid three">
+        <div class="card">
+          <h3>Slow ordering</h3>
+          <p>Staff spend too much time taking orders manually, especially when the cafe is busy.</p>
+        </div>
+        <div class="card">
+          <h3>Order mistakes</h3>
+          <p>Handwritten or verbal orders can create confusion, delays, and unhappy customers.</p>
+        </div>
+        <div class="card">
+          <h3>Low visibility</h3>
+          <p>Owners often cannot easily track what is selling, what is pending, and how the kitchen is performing.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Premium solution</h3>
+        <p>
+          Our platform turns the cafe into a refined digital ordering experience.
+          Customers place orders on their phone, the kitchen receives them instantly,
+          and the owner gets a clean, premium dashboard to run the business with more control.
+        </p>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Customer experience</div>
+      <h2>A smoother, more modern dining journey</h2>
+      <div class="grid two">
+        <div class="card">
+          <h3>Effortless ordering</h3>
+          <ul>
+            <li>Scan QR code at the table</li>
+            <li>Browse menu by category</li>
+            <li>Add items to cart and place order quickly</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Better service</h3>
+          <ul>
+            <li>Track order status in real time</li>
+            <li>Receive faster service without waiting for staff</li>
+            <li>Enjoy a smooth, modern cafe experience</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid two" style="margin-top:16px;">
+        <div class="card">
+          <h3>Convenient payment flow</h3>
+          <p>Customers can complete checkout more comfortably with a digital ordering journey.</p>
+        </div>
+        <div class="card">
+          <h3>Professional brand image</h3>
+          <p>A QR-based system makes the cafe look modern, organized, and customer-friendly.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Owner benefits</div>
+      <h2>What the cafe owner gains</h2>
+      <div class="grid three">
+        <div class="card">
+          <h3>Higher efficiency</h3>
+          <p>Less manual work for staff and faster order flow between tables and kitchen.</p>
+        </div>
+        <div class="card">
+          <h3>More control</h3>
+          <p>Admin dashboard to manage menu, tables, orders, and performance from one place.</p>
+        </div>
+        <div class="card">
+          <h3>Better decisions</h3>
+          <p>Analytics can show top items, sales trends, and customer demand patterns.</p>
+        </div>
+      </div>
+
+      <div class="grid two" style="margin-top:16px;">
+        <div class="card">
+          <h3>Operational benefits</h3>
+          <ul>
+            <li>Fewer ordering mistakes</li>
+            <li>Improved kitchen coordination</li>
+            <li>Reduced pressure during rush hours</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Revenue benefits</h3>
+          <ul>
+            <li>Faster service can increase table turnover</li>
+            <li>Digital menu can encourage more add-on sales</li>
+            <li>Better customer experience supports repeat visits</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Platform features</div>
+      <h2>Built for a premium cafe operation</h2>
+      <div class="grid four">
+        <div class="card"><h3>QR ordering</h3><p>Table-based digital menu access for customers.</p></div>
+        <div class="card"><h3>Live kitchen board</h3><p>Kitchen sees new orders immediately.</p></div>
+        <div class="card"><h3>Admin dashboard</h3><p>Manage menu, tables, and orders in one place.</p></div>
+        <div class="card"><h3>Analytics</h3><p>View revenue and top-selling items.</p></div>
+      </div>
+
+      <div class="grid four" style="margin-top:16px;">
+        <div class="card"><h3>Authentication</h3><p>Secure admin login for staff access.</p></div>
+        <div class="card"><h3>Menu management</h3><p>Add, edit, and remove items easily.</p></div>
+        <div class="card"><h3>Table management</h3><p>Generate QR codes for each table.</p></div>
+        <div class="card"><h3>Real-time alerts</h3><p>Instant order status updates and notifications.</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Investment</div>
+      <h2>Simple subscription pricing</h2>
+      <p class="subtitle">
+        A clear pricing structure that makes it easy for the cafe owner to start, scale, and save over time.
+      </p>
+
+      <div class="pricing">
+        <div class="plan">
+          <div class="tag">Starter</div>
+          <h3>Monthly access</h3>
+          <div class="price">₹1,000 <small>/ month</small></div>
+          <ul>
+            <li>Full platform access</li>
+            <li>Ideal for first-time adoption</li>
+            <li>Flexible month-to-month billing</li>
+          </ul>
+        </div>
+
+        <div class="plan featured">
+          <div class="tag">Popular choice</div>
+          <h3>6 months</h3>
+          <div class="price">₹5,000 <small>total</small></div>
+          <ul>
+            <li>Lower total cost than monthly billing</li>
+            <li>Well suited for established cafe operations</li>
+            <li>Save ₹1,000 compared to monthly pricing</li>
+          </ul>
+        </div>
+
+        <div class="plan">
+          <div class="tag">Best value</div>
+          <h3>1 year</h3>
+          <div class="price">₹8,000 <small>total</small></div>
+          <ul>
+            <li>Lowest effective monthly price</li>
+            <li>Best for long-term growth and consistency</li>
+            <li>Save ₹4,000 compared to monthly pricing</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Recommended offer to the owner</h3>
+        <p>
+          Present the <span class="highlight">1-year plan at ₹8,000</span> as the premium value option,
+          because it gives the cafe a full digital system for the strongest long-term return.
+        </p>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">Closing</div>
+      <h2>Why the cafe should choose this now</h2>
+      <div class="grid two">
+        <div class="card">
+          <h3>Immediate impact</h3>
+          <ul>
+            <li>Faster ordering process from day one</li>
+            <li>Cleaner kitchen workflow</li>
+            <li>Better customer satisfaction</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Long-term value</h3>
+          <ul>
+            <li>Professional modern cafe experience</li>
+            <li>Useful business insights from analytics</li>
+            <li>Easy to scale and improve over time</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>Call to action</h3>
+        <p>
+          Let’s position this as a premium upgrade for the cafe — faster ordering, smoother operations,
+          and a better brand experience for every customer. This platform is built to help the owner save time,
+          improve service quality, and modernize the business with confidence.
+        </p>
+      </div>
+
+      <div class="cta">
+        <a class="button" href="#">Prepared for cafe owner presentation</a>
+        <a class="button secondary" href="#">Export to PDF from browser</a>
+      </div>
+
+      <p class="footer">
+        Prepared for: <span class="highlight">[Cafe Owner Name]</span> &nbsp;|&nbsp;
+        Prepared by: <span class="highlight">[Your Name / Business Name]</span> &nbsp;|&nbsp;
+        Contact: <span class="highlight">[Phone / WhatsApp / Email]</span>
+      </p>
+    </section>
+  </div>
+</body>
+</html>

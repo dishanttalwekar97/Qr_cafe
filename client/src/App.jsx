@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import('./pages/admin/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/admin/RegisterPage'));
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const OrdersPage = lazy(() => import('./pages/admin/OrdersPage'));
+const OrderTrackingPage = lazy(() => import('./pages/admin/OrderTrackingPage'));
 const MenuManagerPage = lazy(() => import('./pages/admin/MenuManagerPage'));
 const TablesPage = lazy(() => import('./pages/admin/TablesPage'));
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage'));
@@ -50,6 +51,14 @@ function App() {
           element={
             <ProtectedRoute>
               <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/order-tracking"
+          element={
+            <ProtectedRoute>
+              <OrderTrackingPage />
             </ProtectedRoute>
           }
         />

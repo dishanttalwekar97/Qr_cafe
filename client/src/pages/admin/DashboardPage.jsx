@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   IndianRupee,
   MenuSquare,
@@ -15,11 +17,13 @@ import Sidebar from '../../components/Sidebar';
 import StatCard from '../../components/StatCard';
 
 import { useAuth } from '../../context/AuthContext';
+import useSocket from '../../hooks/useSocket';
 import { getAllMenu } from '../../services/menuService';
 import { getOrders } from '../../services/orderService';
 import { getTables } from '../../services/tableService';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 5;
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat('en-IN', {
@@ -89,6 +93,7 @@ const createDailyRevenueSeries = (sourceOrders, start, end) => {
   }
 
   sourceOrders.forEach((order) => {
+    if (['cancelled', 'failed'].includes(order.status)) return;
     const key = getLocalDateKey(order.createdAt);
     const row = bucketMap.get(key);
     if (row) {
@@ -107,17 +112,20 @@ const getTrailingWindow = (days) => {
 
 const getRangeSummary = (sourceOrders, start, end) => {
   const inRange = sourceOrders.filter((order) => isWithinRange(order.createdAt, start, end));
-  const revenue = inRange.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0);
+  const validOrders = inRange.filter((order) => !['cancelled', 'failed'].includes(order.status));
+  const revenue = validOrders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0);
   return { count: inRange.length, revenue };
 };
 
 function DashboardPage() {
   const { admin } = useAuth();
+  const socket = useSocket();
   const [orders, setOrders] = useState([]);
   const [tables, setTables] = useState([]);
   const [menu, setMenu] = useState([]);
   const [loading, setLoading] = useState(true);
   const [recentFilter, setRecentFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [rangePreset, setRangePreset] = useState('7d');
   const [customStart, setCustomStart] = useState(toDateInputValue(new Date(Date.now() - 6 * DAY_MS)));
@@ -151,6 +159,34 @@ function DashboardPage() {
   }, [fetchData]);
 
   useEffect(() => {
+    if (!admin || !admin.tenantId) return;
+    socket.emit('joinAdmin', { tenantId: admin.tenantId });
+
+    const onNewOrder = (order) => {
+      setOrders((prev) => {
+        if (prev.some((o) => o._id === order._id)) return prev;
+        return [order, ...prev];
+      });
+      setLastUpdated(new Date());
+    };
+
+    const onOrderUpdated = ({ orderId, status }) => {
+      setOrders((prev) =>
+        prev.map((order) => (order._id === orderId ? { ...order, status } : order))
+      );
+      setLastUpdated(new Date());
+    };
+
+    socket.on('newOrder', onNewOrder);
+    socket.on('orderUpdated', onOrderUpdated);
+
+    return () => {
+      socket.off('newOrder', onNewOrder);
+      socket.off('orderUpdated', onOrderUpdated);
+    };
+  }, [socket, admin]);
+
+  useEffect(() => {
     if (!autoRefresh) {
       return undefined;
     }
@@ -161,6 +197,10 @@ function DashboardPage() {
 
     return () => clearInterval(interval);
   }, [autoRefresh, fetchData]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [recentFilter, rangePreset, customStart, customEnd]);
 
   const activeRange = useMemo(() => {
     if (rangePreset === 'today') {
@@ -224,11 +264,17 @@ function DashboardPage() {
   );
 
   const scopedRevenue = useMemo(
-    () => scopedOrders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0),
+    () =>
+      scopedOrders
+        .filter((order) => !['cancelled', 'failed'].includes(order.status))
+        .reduce((sum, order) => sum + Number(order.totalPrice || 0), 0),
     [scopedOrders]
   );
   const previousScopedRevenue = useMemo(
-    () => previousScopedOrders.reduce((sum, order) => sum + Number(order.totalPrice || 0), 0),
+    () =>
+      previousScopedOrders
+        .filter((order) => !['cancelled', 'failed'].includes(order.status))
+        .reduce((sum, order) => sum + Number(order.totalPrice || 0), 0),
     [previousScopedOrders]
   );
 
@@ -242,7 +288,7 @@ function DashboardPage() {
   );
 
   const activeKitchenOrders = useMemo(
-    () => scopedOrders.filter((order) => ['confirmed', 'preparing'].includes(order.status)).length,
+    () => scopedOrders.filter((order) => ['confirmed', 'accepted', 'preparing'].includes(order.status)).length,
     [scopedOrders]
   );
 
@@ -254,7 +300,7 @@ function DashboardPage() {
   const delayedOrders = useMemo(
     () =>
       scopedOrders.filter((order) => {
-    if (!['confirmed', 'preparing'].includes(order.status)) {
+        if (!['confirmed', 'accepted', 'preparing'].includes(order.status)) {
           return false;
         }
 
@@ -273,14 +319,18 @@ function DashboardPage() {
     [scopedRevenue, previousScopedRevenue]
   );
 
-  const recentOrders = useMemo(() => {
-    const filtered =
-      recentFilter === 'all'
-        ? scopedOrders
-        : scopedOrders.filter((order) => order.status === recentFilter);
-
-    return filtered.slice(0, 6);
+  const filteredRecentOrders = useMemo(() => {
+    return recentFilter === 'all'
+      ? scopedOrders
+      : scopedOrders.filter((order) => order.status === recentFilter);
   }, [scopedOrders, recentFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRecentOrders.length / PAGE_SIZE));
+
+  const paginatedOrders = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredRecentOrders.slice(start, start + PAGE_SIZE);
+  }, [filteredRecentOrders, currentPage]);
 
   const todayStats = useMemo(() => {
     const { start, end } = getTrailingWindow(1);
@@ -311,6 +361,7 @@ function DashboardPage() {
     { key: 'ready', label: 'Ready' },
     { key: 'delivered', label: 'Delivered' },
   ];
+
   return (
     <Sidebar>
       <div className="mb-6 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
@@ -508,6 +559,7 @@ function DashboardPage() {
         </div>
       </div>
 
+      {/* Recent Orders Section with Pagination */}
       <div className="mt-6 rounded-3xl border border-[#2a3552] bg-[#0f1628]/95 p-5 shadow-[0_12px_35px_rgba(0,0,0,0.35)]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -538,15 +590,15 @@ function DashboardPage() {
         </div>
 
         <div className="space-y-2">
-          {!loading && recentOrders.length === 0 ? (
+          {!loading && paginatedOrders.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#304767] bg-[#0f1a2d] p-6 text-center text-sm text-[#8fa4c2]">
               No orders found for the selected filter.
             </div>
           ) : (
-            recentOrders.map((order) => (
+            paginatedOrders.map((order) => (
               <div
                 key={order._id}
-                className="flex items-center justify-between rounded-xl border border-[#2c4262] bg-[#101b31] p-3"
+                className="flex items-center justify-between rounded-xl border border-[#2c4262] bg-[#101b31] p-3 transition-all hover:bg-[#13223f]"
               >
                 <div>
                   <p className="text-sm font-semibold text-[#d7e4fb]">
@@ -559,6 +611,56 @@ function DashboardPage() {
             ))
           )}
         </div>
+
+        {/* Pagination Controls */}
+        {filteredRecentOrders.length > PAGE_SIZE && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#253956] pt-3">
+            <p className="text-xs text-[#8fa4c2]">
+              Showing <span className="font-semibold text-[#e6eefc]">{(currentPage - 1) * PAGE_SIZE + 1}</span> to{' '}
+              <span className="font-semibold text-[#e6eefc]">
+                {Math.min(currentPage * PAGE_SIZE, filteredRecentOrders.length)}
+              </span>{' '}
+              of <span className="font-semibold text-[#e6eefc]">{filteredRecentOrders.length}</span> orders
+            </p>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#2e4468] bg-[#13213a] px-3 py-1.5 text-xs font-semibold text-[#b8cae8] transition-all hover:bg-[#1f3354] disabled:opacity-40 disabled:hover:bg-[#13213a]"
+              >
+                <ChevronLeft size={14} /> Prev
+              </button>
+
+              <div className="flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                  <button
+                    key={pg}
+                    type="button"
+                    onClick={() => setCurrentPage(pg)}
+                    className={`h-7 min-w-[28px] px-1.5 rounded-lg text-xs font-bold transition-all ${
+                      currentPage === pg
+                        ? 'bg-gradient-to-r from-[#06b6d4] to-[#6366f1] text-white shadow-sm'
+                        : 'border border-[#2e4468] bg-[#13213a] text-[#8fa4c2] hover:text-white'
+                    }`}
+                  >
+                    {pg}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#2e4468] bg-[#13213a] px-3 py-1.5 text-xs font-semibold text-[#b8cae8] transition-all hover:bg-[#1f3354] disabled:opacity-40 disabled:hover:bg-[#13213a]"
+              >
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </Sidebar>
   );
