@@ -14,18 +14,18 @@ function KitchenDisplayPage() {
   const [orders, setOrders] = useState([]);
   const [now, setNow] = useState(new Date());
 
-  useEffect(() => {
-    const loadOrders = async () => {
-      try {
-        const data = await getKitchenOrders();
-        setOrders(data);
-      } catch {
-        setOrders([]);
-      }
-    };
+  const loadOrders = async () => {
+    try {
+      const data = await getKitchenOrders();
+      setOrders(data);
+    } catch {
+      setOrders([]);
+    }
+  };
 
+  useEffect(() => {
     loadOrders();
-    const interval = setInterval(loadOrders, 10000);
+    const interval = setInterval(loadOrders, 8000);
     return () => clearInterval(interval);
   }, []);
 
@@ -37,17 +37,22 @@ function KitchenDisplayPage() {
     socket.emit('joinAdmin', { tenantId: admin.tenantId });
 
     const onNewOrder = (order) => {
-      setOrders((prev) => [order, ...prev]);
-      playAlert();
-      toast.success(`Kitchen: New order for Table #${order.tableNumber}`);
+      if (['accepted', 'preparing'].includes(order.status)) {
+        setOrders((prev) => [order, ...prev.filter((o) => o._id !== order._id)]);
+        playAlert();
+        toast.success(`Kitchen: New order for Table #${order.tableNumber}`);
+      }
     };
 
     const onOrderUpdated = ({ orderId, status }) => {
-      setOrders((prev) =>
-        prev
-          .map((order) => (order._id === orderId ? { ...order, status } : order))
-          .filter((order) => ['confirmed', 'preparing'].includes(order.status))
-      );
+      if (['accepted', 'preparing'].includes(status)) {
+        loadOrders();
+        playAlert();
+      } else {
+        setOrders((prev) =>
+          prev.filter((order) => order._id !== orderId)
+        );
+      }
     };
 
     socket.on('newOrder', onNewOrder);
@@ -64,11 +69,12 @@ function KitchenDisplayPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const placedOrders = useMemo(
-    () => orders.filter((order) => order.status === 'confirmed'),
+  const newKitchenOrders = useMemo(
+    () => orders.filter((order) => order.status === 'accepted'),
     [orders]
   );
-  const preparingOrders = useMemo(
+
+  const preparingKitchenOrders = useMemo(
     () => orders.filter((order) => order.status === 'preparing'),
     [orders]
   );
@@ -78,14 +84,18 @@ function KitchenDisplayPage() {
     [orders]
   );
 
-  const handleStatusChange = async (orderId, status) => {
+  const handleStatusChange = async (orderId, nextStatus) => {
     try {
-      const updated = await updateOrderStatus(orderId, status);
+      const updated = await updateOrderStatus(orderId, nextStatus);
       setOrders((prev) =>
-        prev
-          .map((order) => (order._id === updated._id ? updated : order))
-          .filter((order) => ['confirmed', 'preparing'].includes(order.status))
+        prev.map((order) => (order._id === updated._id ? updated : order))
       );
+
+      if (nextStatus === 'preparing') {
+        toast.success('Started preparing order!');
+      } else if (nextStatus === 'ready') {
+        toast.success('Order marked as Ready!');
+      }
     } catch {
       toast.error('Failed to update order status');
     }
@@ -106,30 +116,31 @@ function KitchenDisplayPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
             <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">New Orders</p>
-            <p className="mt-1 text-2xl font-semibold text-[#a5b4fc]">{placedOrders.length}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#a5b4fc]">{newKitchenOrders.length}</p>
           </div>
           <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
             <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">Preparing</p>
-            <p className="mt-1 text-2xl font-semibold text-[#67e8f9]">{preparingOrders.length}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#67e8f9]">{preparingKitchenOrders.length}</p>
           </div>
           <div className="rounded-xl border border-[#2c4262] bg-[#0d1c33] px-4 py-3">
             <p className="text-xs uppercase tracking-[0.1em] text-[#8ba0c5]">Active Revenue</p>
-            <p className="mt-1 text-2xl font-semibold text-[#c4b5fd]">Rs {totalRevenue}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#c4b5fd]">₹{totalRevenue}</p>
           </div>
         </div>
       </header>
 
       <div className="grid gap-5 xl:grid-cols-2">
+        {/* NEW ORDERS SECTION (Accepted by Admin, Waiting to Start) */}
         <section className="rounded-2xl border border-[#2a3552] bg-[#0f1628]/95 p-4 shadow-[0_15px_35px_rgba(0,0,0,0.35)]">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-semibold text-[#a5b4fc]">NEW ORDERS</h2>
             <span className="rounded-full border border-[#4f4a85] bg-[#252442] px-3 py-1 text-xs font-semibold text-[#c4b5fd]">
-              {placedOrders.length}
+              {newKitchenOrders.length}
             </span>
           </div>
           <div className="hide-scrollbar max-h-[65vh] space-y-4 overflow-y-auto pr-1">
             <AnimatePresence>
-              {placedOrders.map((order) => (
+              {newKitchenOrders.map((order) => (
                 <KitchenOrderCard
                   key={order._id}
                   order={order}
@@ -137,24 +148,25 @@ function KitchenDisplayPage() {
                 />
               ))}
             </AnimatePresence>
-            {!placedOrders.length && (
+            {!newKitchenOrders.length && (
               <div className="rounded-xl border border-dashed border-[#314a71] bg-[#0d1c33] px-4 py-8 text-center text-sm text-[#97accc]">
-                No new orders right now.
+                No new accepted orders right now.
               </div>
             )}
           </div>
         </section>
 
+        {/* PREPARING SECTION (Kitchen Staff Clicked Start Preparing) */}
         <section className="rounded-2xl border border-[#2a3552] bg-[#0f1628]/95 p-4 shadow-[0_15px_35px_rgba(0,0,0,0.35)]">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-xl font-semibold text-[#67e8f9]">PREPARING</h2>
             <span className="rounded-full border border-[#31507f] bg-[#10203b] px-3 py-1 text-xs font-semibold text-[#67e8f9]">
-              {preparingOrders.length}
+              {preparingKitchenOrders.length}
             </span>
           </div>
           <div className="hide-scrollbar max-h-[65vh] space-y-4 overflow-y-auto pr-1">
             <AnimatePresence>
-              {preparingOrders.map((order) => (
+              {preparingKitchenOrders.map((order) => (
                 <KitchenOrderCard
                   key={order._id}
                   order={order}
@@ -162,7 +174,7 @@ function KitchenDisplayPage() {
                 />
               ))}
             </AnimatePresence>
-            {!preparingOrders.length && (
+            {!preparingKitchenOrders.length && (
               <div className="rounded-xl border border-dashed border-[#314a71] bg-[#0d1c33] px-4 py-8 text-center text-sm text-[#97accc]">
                 No orders are currently being prepared.
               </div>

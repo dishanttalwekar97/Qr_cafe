@@ -12,9 +12,9 @@ const {
   verifyRazorpayWebhookSignature,
 } = require('../utils/razorpay');
 
-const PUBLIC_ORDER_STATUSES = ['confirmed', 'preparing', 'ready', 'delivered'];
-const ACTIVE_KITCHEN_STATUSES = ['confirmed', 'preparing'];
-const MANAGEABLE_ORDER_STATUSES = ['confirmed', 'preparing', 'ready', 'delivered'];
+const PUBLIC_ORDER_STATUSES = ['confirmed', 'accepted', 'preparing', 'ready', 'delivered'];
+const ACTIVE_KITCHEN_STATUSES = ['accepted', 'preparing'];
+const MANAGEABLE_ORDER_STATUSES = ['confirmed', 'accepted', 'preparing', 'ready', 'delivered'];
 
 const buildReceipt = (prefix) =>
   `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`.slice(0, 40);
@@ -206,42 +206,42 @@ const createRazorpayCheckoutOrder = async (req, res, next) => {
       },
     });
 
-      // If cafe has a Razorpay connected account (sub-account), include a transfer to route full amount to them.
-      const razorpayAccountId = req.cafeContext?.razorpayAccountId || '';
-      if (razorpayAccountId) {
-        try {
-          const transfers = [
-            {
-              account: razorpayAccountId,
-              amount: Math.round(draft.totalPrice * 100),
-              currency: 'INR',
-            },
-          ];
-
-          // create order with transfers
-          const orderWithTransfer = await createRazorpayOrderWithTransfers({
+    // If cafe has a Razorpay connected account (sub-account), include a transfer to route full amount to them.
+    const razorpayAccountId = req.cafeContext?.razorpayAccountId || '';
+    if (razorpayAccountId) {
+      try {
+        const transfers = [
+          {
+            account: razorpayAccountId,
             amount: Math.round(draft.totalPrice * 100),
             currency: 'INR',
-            receipt,
-            notes: {
-              internalOrderId: pendingOrder._id.toString(),
-              cafeId: String(req.cafeContext.cafeId),
-              tableId: String(req.cafeContext.tableId),
-              tableNumber: String(req.cafeContext.tableNumber),
-            },
-            transfers,
-          });
+          },
+        ];
 
-          // overwrite razorpayOrder
-          if (orderWithTransfer && orderWithTransfer.id) {
-            razorpayOrder = orderWithTransfer;
-          }
-        } catch (err) {
-          // If creating order with transfer fails, continue with normal order but log the error
-          // eslint-disable-next-line no-console
-          console.error('Failed to create razorpay order with transfer:', err.message || err);
+        // create order with transfers
+        const orderWithTransfer = await createRazorpayOrderWithTransfers({
+          amount: Math.round(draft.totalPrice * 100),
+          currency: 'INR',
+          receipt,
+          notes: {
+            internalOrderId: pendingOrder._id.toString(),
+            cafeId: String(req.cafeContext.cafeId),
+            tableId: String(req.cafeContext.tableId),
+            tableNumber: String(req.cafeContext.tableNumber),
+          },
+          transfers,
+        });
+
+        // overwrite razorpayOrder
+        if (orderWithTransfer && orderWithTransfer.id) {
+          razorpayOrder = orderWithTransfer;
         }
+      } catch (err) {
+        // If creating order with transfer fails, continue with normal order but log the error
+        // eslint-disable-next-line no-console
+        console.error('Failed to create razorpay order with transfer:', err.message || err);
       }
+    }
 
     pendingOrder.razorpayOrderId = razorpayOrder.id;
     await pendingOrder.save();
@@ -447,16 +447,18 @@ const handleRazorpayWebhook = async (req, res, next) => {
   }
 };
 
+const ADMIN_FETCH_STATUSES = ['confirmed', 'accepted', 'preparing', 'ready', 'delivered', 'cancelled', 'failed'];
+
 const getOrders = async (req, res, next) => {
   try {
     const { status, startDate, endDate } = req.query;
     const query = {
       tenantId: req.cafeContext.cafeId,
-      status: { $in: PUBLIC_ORDER_STATUSES },
+      status: { $in: ADMIN_FETCH_STATUSES },
     };
 
     if (status) {
-      if (!PUBLIC_ORDER_STATUSES.includes(status)) {
+      if (!ADMIN_FETCH_STATUSES.includes(status)) {
         return res.status(400).json({ message: 'Invalid order status filter.' });
       }
       query.status = status;

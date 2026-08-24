@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 const filters = [
   { key: 'all', label: 'All' },
   { key: 'confirmed', label: 'New' },
+  { key: 'accepted', label: 'Accepted' },
   { key: 'preparing', label: 'Preparing' },
   { key: 'ready', label: 'Ready' },
   { key: 'delivered', label: 'Delivered' },
@@ -26,19 +27,22 @@ const filters = [
 
 const statusIndex = {
   confirmed: 1,
-  preparing: 2,
-  ready: 3,
-  delivered: 4,
+  accepted: 2,
+  preparing: 3,
+  ready: 4,
+  delivered: 5,
 };
 
 const actionMap = {
-  confirmed: { next: 'preparing', label: 'Accept order' },
+  confirmed: { next: 'accepted', label: 'Accept order' },
+  accepted: { next: 'preparing', label: 'In Kitchen' },
   preparing: { next: 'ready', label: 'Mark as ready' },
   ready: { next: 'delivered', label: 'Mark delivered' },
 };
 
 const statusPills = {
   confirmed: 'border-amber-200 bg-amber-50 text-amber-700',
+  accepted: 'border-cyan-200 bg-cyan-50 text-cyan-700',
   preparing: 'border-blue-200 bg-blue-50 text-blue-700',
   ready: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   delivered: 'border-slate-200 bg-slate-100 text-slate-700',
@@ -91,7 +95,7 @@ function OrdersPage() {
   const socket = useSocket();
   const { playAlert } = useSound();
   const { admin } = useAuth();
-  const [activeFilter, setActiveFilter] = useState('all');
+  const [activeFilter, setActiveFilter] = useState('confirmed');
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -152,19 +156,19 @@ function OrdersPage() {
       const searched = !searchTerm.trim()
         ? statusScoped
         : statusScoped.filter((order) => {
-            const haystack = [
-              order.customerName,
-              order.phone,
-              order.tableNumber,
-              order.status,
-              order.paymentMethod,
-              ...(order.items || []).map((item) => item.name),
-            ]
-              .join(' ')
-              .toLowerCase();
+          const haystack = [
+            order.customerName,
+            order.phone,
+            order.tableNumber,
+            order.status,
+            order.paymentMethod,
+            ...(order.items || []).map((item) => item.name),
+          ]
+            .join(' ')
+            .toLowerCase();
 
-            return haystack.includes(searchTerm.trim().toLowerCase());
-          });
+          return haystack.includes(searchTerm.trim().toLowerCase());
+        });
 
       const sorted = [...searched];
       sorted.sort((a, b) => {
@@ -300,11 +304,10 @@ function OrdersPage() {
                     key={filter.key}
                     type="button"
                     onClick={() => setActiveFilter(filter.key)}
-                    className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                      active
+                    className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${active
                         ? 'bg-gradient-to-r from-[#4f65d5] to-[#4f7cff] text-white shadow-md shadow-[#4f65d5]/25'
                         : 'bg-[#f4f0ea] text-[var(--text-muted)] hover:bg-[#ece5dd]'
-                    }`}
+                      }`}
                   >
                     {filter.label}
                   </button>
@@ -348,11 +351,10 @@ function OrdersPage() {
                     key={order._id}
                     type="button"
                     onClick={() => setSelectedOrderId(order._id)}
-                    className={`w-full rounded-2xl border p-3 text-left transition-all ${
-                      active
+                    className={`w-full rounded-2xl border p-3 text-left transition-all ${active
                         ? 'border-[#4f65d5]/40 bg-[#eef2ff]'
                         : 'border-[#ebe2d8] bg-[#fbf8f4] hover:border-[#ddd2c6]'
-                    }`}
+                      }`}
                   >
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <p className="text-lg font-semibold text-[var(--text-primary)]">Order #{order._id.slice(-4)}</p>
