@@ -91,14 +91,29 @@ const login = async (req, res, next) => {
         .json({ message: 'Cafe code, username and password are required.' });
     }
 
-    // Find tenant by cafeCode
+    // Find tenant by cafeCode or cafe name (case-insensitive)
     const Tenant = require('../models/Tenant');
-    const tenant = await Tenant.findOne({ cafeCode: normalizedCafeCode });
+    const escapedCode = normalizedCafeCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const tenant = await Tenant.findOne({
+      $or: [
+        { cafeCode: normalizedCafeCode },
+        { cafeCode: { $regex: new RegExp(`^${escapedCode}$`, 'i') } },
+        { name: { $regex: new RegExp(`^${escapedCode}$`, 'i') } },
+      ],
+    });
+
     if (!tenant) {
-      return res.status(401).json({ message: 'Invalid cafe code.' });
+      return res.status(401).json({ message: 'Invalid cafe code. Please check your cafe code or name.' });
     }
 
-    let admin = await Admin.findOne({ username: normalizedUsername, tenantId: tenant._id });
+    const escapedUsername = normalizedUsername.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let admin = await Admin.findOne({
+      tenantId: tenant._id,
+      username: { $regex: new RegExp(`^${escapedUsername}$`, 'i') },
+    });
+    if (!admin) {
+      admin = await Admin.findOne({ username: normalizedUsername, tenantId: tenant._id });
+    }
     let isMatch = false;
 
     if (admin) {

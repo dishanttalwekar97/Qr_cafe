@@ -11,6 +11,8 @@ const {
   createTenantRazorpaySubAccount,
   createTenantOnboardingLink,
   updateTenantSubscriptionStatus,
+  renewCafeLicense,
+  impersonateCafeAdmin,
 } = require('../controllers/superAdminController');
 const { superProtect } = require('../middleware/superAuthMiddleware');
 
@@ -26,5 +28,7 @@ router.put('/cafes/:id/access', superProtect, updateCafeAccess);
 router.post('/cafes/:id/razorpay/subaccount', superProtect, createTenantRazorpaySubAccount);
 router.post('/cafes/:id/razorpay/onboarding-link', superProtect, createTenantOnboardingLink);
 router.put('/cafes/:id/subscription', superProtect, updateTenantSubscriptionStatus);
+router.post('/cafes/:id/renew-license', superProtect, renewCafeLicense);
+router.post('/cafes/:id/impersonate', superProtect, impersonateCafeAdmin);
 
 module.exports = router;

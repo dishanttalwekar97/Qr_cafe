@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -13,6 +13,19 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const redirectTo = location.state?.from || '/admin';
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const code = params.get('cafeCode') || params.get('code') || '';
+    const user = params.get('username') || params.get('user') || '';
+    if (code || user) {
+      setForm((prev) => ({
+        ...prev,
+        cafeCode: code || prev.cafeCode,
+        username: user || prev.username,
+      }));
+    }
+  }, [location.search]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

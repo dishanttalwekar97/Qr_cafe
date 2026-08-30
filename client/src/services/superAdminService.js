@@ -60,3 +60,13 @@ export const updateTenantSubscriptionStatus = async (cafeId, payload, token) => 
   const { data } = await api.put(`/api/super-admin/cafes/${cafeId}/subscription`, payload, withToken(token));
   return data;
 };
+
+export const renewCafeLicense = async (cafeId, payload, token) => {
+  const { data } = await api.post(`/api/super-admin/cafes/${cafeId}/renew-license`, payload, withToken(token));
+  return data;
+};
+
+export const impersonateCafeAdmin = async (cafeId, token) => {
+  const { data } = await api.post(`/api/super-admin/cafes/${cafeId}/impersonate`, {}, withToken(token));
+  return data;
+};
