@@ -8,9 +8,14 @@ const tenantSchema = new mongoose.Schema({
   razorpayAccountId: { type: String, default: '' },
   // KYC and subscription status
   kycStatus: { type: String, enum: ['pending', 'completed', 'rejected'], default: 'pending' },
-  subscriptionStatus: { type: String, enum: ['active', 'inactive', 'past_due'], default: 'inactive' },
+  subscriptionStatus: { type: String, enum: ['active', 'inactive', 'past_due', 'expired'], default: 'active' },
+  subscriptionPlan: { type: String, enum: ['1_month', '2_months', '3_months', '6_months', '12_months'], default: '1_month' },
+  subscriptionDurationMonths: { type: Number, default: 1 },
+  subscriptionStartDate: { type: Date, default: Date.now },
+  subscriptionEndDate: { type: Date },
+  licenseKey: { type: String },
+  planPrice: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
-  // Add more fields as needed (branding, contact info, etc)
 });
 
 module.exports = mongoose.model('Tenant', tenantSchema);
