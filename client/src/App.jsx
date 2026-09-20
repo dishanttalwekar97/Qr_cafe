@@ -16,6 +16,10 @@ const TablesPage = lazy(() => import('./pages/admin/TablesPage'));
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage'));
 const KitchenDisplayPage = lazy(() => import('./pages/kitchen/KitchenDisplayPage'));
 const SuperAdminDashboard = lazy(() => import('./pages/superadmin/SuperAdminDashboard'));
+const MarketingDashboardPage = lazy(() => import('./pages/admin/marketing/MarketingDashboardPage'));
+const CreateCampaignPage = lazy(() => import('./pages/admin/marketing/CreateCampaignPage'));
+const CampaignDetailsPage = lazy(() => import('./pages/admin/marketing/CampaignDetailsPage'));
+const UnsubscribePage = lazy(() => import('./pages/customer/UnsubscribePage'));
 
 const PageFallback = () => (
   <div className="min-h-screen grid place-items-center bg-[var(--bg-base)] px-4 text-[var(--text-primary)]">
@@ -86,6 +90,31 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/admin/marketing"
+          element={
+            <ProtectedRoute>
+              <MarketingDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/marketing/new"
+          element={
+            <ProtectedRoute>
+              <CreateCampaignPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/marketing/campaigns/:id"
+          element={
+            <ProtectedRoute>
+              <CampaignDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/unsubscribe" element={<UnsubscribePage />} />
 
         <Route path="/kitchen" element={<KitchenDisplayPage />} />
         <Route path="/super-admin" element={<SuperAdminDashboard />} />

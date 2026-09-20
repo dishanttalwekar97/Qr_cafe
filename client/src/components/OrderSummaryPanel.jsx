@@ -9,6 +9,7 @@ const currencyFormatter = (value) => `Rs ${Number(value || 0).toFixed(2)}`;
 export default function OrderSummaryPanel({
   customerName = '',
   phone = '',
+  email = '',
   instructions = '',
 }) {
   const navigate = useNavigate();
@@ -24,8 +25,8 @@ export default function OrderSummaryPanel({
       return;
     }
 
-    if (!customerName.trim() || !phone.trim()) {
-      alert('Please enter your name and phone number.');
+    if (!customerName.trim() || !phone.trim() || !email.trim()) {
+      alert('Please enter your Name, Phone Number, and Email Address to place your order and receive your food bill.');
       return;
     }
 
@@ -39,6 +40,7 @@ export default function OrderSummaryPanel({
       const payload = {
         customerName: customerName.trim(),
         phone: phone.trim(),
+        email: email.trim(),
         instructions: instructions.trim(),
         items: items.map((item) => ({
           menuItem: item._id,
@@ -71,6 +73,7 @@ export default function OrderSummaryPanel({
         prefill: {
           name: customerName.trim(),
           contact: phone.trim(),
+          email: email.trim(),
         },
         handler: async (resp) => {
           try {

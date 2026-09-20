@@ -1,4 +1,4 @@
-import { Clock3, Phone, User } from 'lucide-react';
+import { Clock3, Mail, Phone, User } from 'lucide-react';
 import StatusBadge from './StatusBadge';
 
 const actionMap = {
@@ -39,6 +39,11 @@ function OrderCard({ order, onStatusChange }) {
         <div className="flex items-center gap-1.5">
           <Phone size={14} /> {order.phone}
         </div>
+        {order.customerEmail && (
+          <div className="flex items-center gap-1.5">
+            <Mail size={14} /> {order.customerEmail}
+          </div>
+        )}
         <div className="flex items-center gap-1.5">
           <Clock3 size={14} /> {timeAgo}
         </div>
