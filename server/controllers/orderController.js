@@ -11,6 +11,7 @@ const {
   verifyRazorpaySignature,
   verifyRazorpayWebhookSignature,
 } = require('../utils/razorpay');
+const { sendOrderBillEmail } = require('../utils/emailService');
 
 const PUBLIC_ORDER_STATUSES = ['confirmed', 'accepted', 'preparing', 'ready', 'delivered'];
 const ACTIVE_KITCHEN_STATUSES = ['accepted', 'preparing'];
@@ -23,7 +24,8 @@ const sanitizeFailureReason = (value) => String(value || '').trim().slice(0, 200
 const SUPPORTED_PAYMENT_METHODS = ['razorpay', 'upi', 'cod'];
 
 const buildOrderDraft = async (req, payload) => {
-  const { customerName, phone, instructions, items, paymentMethod } = payload;
+  const { customerName, phone, email, customerEmail, instructions, items, paymentMethod } = payload;
+  const normalizedEmail = String(customerEmail || email || '').trim();
 
   if (!req.cafeContext?.cafeId || !req.cafeContext?.tableId) {
     const error = new Error('Unable to resolve cafe for this order.');
@@ -85,6 +87,7 @@ const buildOrderDraft = async (req, payload) => {
     tableNumber: req.cafeContext.tableNumber,
     customerName: String(customerName).trim(),
     phone: String(phone).trim(),
+    customerEmail: normalizedEmail,
     paymentMethod: normalizedPaymentMethod,
     instructions: String(instructions || '').trim(),
     items: normalizedItems,
@@ -151,6 +154,14 @@ const finalizePaidOrder = async ({ req, order, razorpayPaymentId, razorpaySignat
   }
 
   emitOrderUpdate(req, order);
+
+  // Trigger bill email & customer profile sync asynchronously
+  sendOrderBillEmail(order).catch((err) => {
+    console.error('Failed to send order bill email:', err);
+  });
+  const { syncCustomerFromOrder } = require('../utils/customerHelper');
+  syncCustomerFromOrder(order).catch(() => {});
+
   return order;
 };
 
@@ -170,6 +181,13 @@ const createCashOrder = async (req, res, next) => {
 
     emitNewOrder(req, order);
     emitOrderUpdate(req, order);
+
+    // Trigger bill email & customer profile sync asynchronously
+    sendOrderBillEmail(order).catch((err) => {
+      console.error('Failed to send order bill email:', err);
+    });
+    const { syncCustomerFromOrder } = require('../utils/customerHelper');
+    syncCustomerFromOrder(order).catch(() => {});
 
     return res.status(201).json({
       orderId: order._id,

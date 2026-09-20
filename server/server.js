@@ -19,6 +19,8 @@ const socketHandler = require('./socket/socketHandler');
 const billingRoutes = require('./routes/billingRoutes');
 const superAdminRoutes = require('./routes/superAdminRoutes');
 const cafeRoutes = require('./routes/cafeRoutes');
+const marketingRoutes = require('./routes/marketingRoutes');
+const { startCampaignWorker } = require('./utils/campaignWorker');
 
 const app = express();
 const server = http.createServer(app);
@@ -54,6 +56,7 @@ app.use('/api/tables', tableRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 app.use('/api/cafes', cafeRoutes);
+app.use('/api/marketing', marketingRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, message: 'Smart QR Cafe API is running.' });
@@ -114,6 +117,8 @@ const startServer = async () => {
 
     app.set('io', io);
     socketHandler(io);
+
+    startCampaignWorker();
 
     // eslint-disable-next-line no-console
     console.log(`✅ Server running on port ${PORT}`);

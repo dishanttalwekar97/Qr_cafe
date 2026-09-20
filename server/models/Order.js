@@ -16,6 +16,7 @@ const orderSchema = new mongoose.Schema({
   tableNumber: { type: Number, required: true },
   customerName: { type: String, required: true, trim: true },
   phone: { type: String, required: true, trim: true },
+  customerEmail: { type: String, trim: true, default: '' },
   paymentMethod: {
     type: String,
     enum: ['razorpay', 'upi', 'cod'],

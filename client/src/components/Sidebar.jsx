@@ -5,6 +5,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Pizza,
   QrCode,
@@ -22,6 +23,7 @@ const links = [
   { label: 'Menu', to: '/admin/menu', icon: Pizza },
   { label: 'Tables', to: '/admin/tables', icon: QrCode },
   { label: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
+  { label: 'Marketing & Offers', to: '/admin/marketing', icon: Megaphone },
   { label: 'Kitchen', to: '/kitchen', icon: Soup },
 ];
 

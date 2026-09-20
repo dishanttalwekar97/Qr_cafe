@@ -7,7 +7,7 @@ import { useCart } from '../../context/CartContext';
 function CheckoutPage() {
   const navigate = useNavigate();
   const { items, tableNumber } = useCart();
-  const [form, setForm] = useState({ customerName: '', phone: '', instructions: '' });
+  const [form, setForm] = useState({ customerName: '', phone: '', email: '', instructions: '' });
 
   useEffect(() => {
     if (!items.length && window.location.pathname.includes('/checkout')) {
@@ -44,7 +44,7 @@ function CheckoutPage() {
               <p className="text-sm font-medium text-[var(--accent-soft)]">Customer Details</p>
               <h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">Contact information</h2>
               <p className="mt-2 text-sm text-[var(--text-muted)]">
-                The cafe will use these details to identify and process your order.
+                The cafe will use these details to identify your order and send your food bill.
               </p>
             </div>
 
@@ -81,10 +81,25 @@ function CheckoutPage() {
 
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
+                  Email Address <span className="text-red-500">*</span> <span className="text-xs font-normal text-[var(--text-muted)]">(for sending your food bill receipt)</span>
+                </span>
+                <input
+                  required
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
+                  className="input-base"
+                  placeholder="Enter your email to get the bill (e.g. name@example.com)"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium text-[var(--text-primary)]">
                   Special Instructions
                 </span>
                 <textarea
-                  rows={5}
+                  rows={4}
                   name="instructions"
                   value={form.instructions}
                   onChange={handleChange}
@@ -101,6 +116,7 @@ function CheckoutPage() {
               <OrderSummaryPanel
                 customerName={form.customerName}
                 phone={form.phone}
+                email={form.email}
                 instructions={form.instructions}
               />
             </div>

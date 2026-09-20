@@ -200,6 +200,11 @@ function OrderStatusPage() {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#263a58] pt-4">
             <div className="text-sm text-[#90a3bf]">
               <p>Thank you! Your order is being tracked in real-time.</p>
+              {order.customerEmail && (
+                <p className="mt-1 font-medium text-emerald-400">
+                  ✉️ Food bill receipt sent to: <span className="underline">{order.customerEmail}</span>
+                </p>
+              )}
               <p className="mt-1">Payment method: {paymentMethodLabels[order.paymentMethod] || 'Razorpay'}</p>
               <p className="mt-1">Payment status: {paymentStatusLabels[order.paymentStatus] || 'Pending'}</p>
             </div>
