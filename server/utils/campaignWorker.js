@@ -5,8 +5,17 @@ const Tenant = require('../models/Tenant');
 const nodemailer = require('nodemailer');
 const path = require('path');
 const dotenv = require('dotenv');
+const dns = require('dns');
 
 dotenv.config({ path: path.join(__dirname, '../.env') });
+
+const ipv4Lookup = (hostname, options, callback) => {
+  if (typeof options === 'function') {
+    callback = options;
+    options = {};
+  }
+  return dns.lookup(hostname, { ...options, family: 4 }, callback);
+};
 
 const getTransporter = async () => {
   dotenv.config({ path: path.join(__dirname, '../.env') });
@@ -14,21 +23,28 @@ const getTransporter = async () => {
   const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const port = Number(process.env.SMTP_PORT) || 587;
   const user = String(process.env.SMTP_USER || '').trim();
-  const pass = String(process.env.SMTP_PASS || '').trim();
+  const pass = String(process.env.SMTP_PASS || '').trim().replace(/\s+/g, '');
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
-    const transportConfig = isGmail
-      ? {
-        service: 'gmail',
-        auth: { user, pass },
-      }
-      : {
-        host,
-        port,
-        secure: port === 465,
-        auth: { user, pass },
-      };
+    const targetHost = isGmail ? 'smtp.gmail.com' : host;
+    const isSecure = port === 465;
+
+    const transportConfig = {
+      host: targetHost,
+      port: port,
+      secure: isSecure,
+      auth: { user, pass },
+      family: 4,
+      lookup: ipv4Lookup,
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+      tls: {
+        rejectUnauthorized: false,
+        servername: targetHost,
+      },
+    };
 
     return {
       transporter: nodemailer.createTransport(transportConfig),
