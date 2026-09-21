@@ -349,7 +349,11 @@ Thank you for dining with us!
       console.log(`[EmailService] ✅ Bill email successfully sent to ${customerEmail}. Message ID: ${info.messageId}`);
     }
   } catch (error) {
-    console.error('[EmailService] ❌ Error sending bill email:', error.stack || error.message || error);
+    console.error(`[EmailService] ❌ Failed to send bill email for Order #${orderIdShort}`);
+    if (error.code) {
+      console.error(`[EmailService] SMTP connection error code: ${error.code}`);
+    }
+    console.error(`[EmailService] Details:`, error.message || error);
   }
 };
 
