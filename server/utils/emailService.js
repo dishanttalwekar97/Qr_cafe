@@ -18,15 +18,21 @@ const getTransporter = async () => {
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
+    const useSecure = port === 465;
     const transportConfig = isGmail
       ? {
-          service: 'gmail',
+          host: 'smtp.gmail.com',
+          port: useSecure ? 465 : 587,
+          secure: useSecure,
           auth: { user, pass },
+          tls: {
+            rejectUnauthorized: false,
+          },
         }
       : {
           host,
           port,
-          secure: port === 465,
+          secure: useSecure,
           auth: { user, pass },
           tls: {
             rejectUnauthorized: false,
