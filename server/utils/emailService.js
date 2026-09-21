@@ -18,22 +18,23 @@ const getTransporter = async () => {
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
-    const useSecure = port === 465;
+    // For Gmail on cloud platforms (Render/AWS/Heroku), service: 'gmail' uses SSL (port 465) directly, preventing port 587 STARTTLS socket hangs.
     const transportConfig = isGmail
       ? {
-          host: 'smtp.gmail.com',
-          port: useSecure ? 465 : 587,
-          secure: useSecure,
+          service: 'gmail',
           auth: { user, pass },
-          tls: {
-            rejectUnauthorized: false,
-          },
+          connectionTimeout: 10000,
+          greetingTimeout: 10000,
+          socketTimeout: 15000,
         }
       : {
           host,
           port,
-          secure: useSecure,
+          secure: port === 465,
           auth: { user, pass },
+          connectionTimeout: 10000,
+          greetingTimeout: 10000,
+          socketTimeout: 15000,
           tls: {
             rejectUnauthorized: false,
           },
@@ -326,6 +327,7 @@ Thank you for dining with us!
       html,
     };
 
+    console.log(`[EmailService] Dispatching email to ${customerEmail}...`);
     const info = await transporter.sendMail(mailOptions);
 
     if (isTest) {
@@ -335,10 +337,10 @@ Thank you for dining with us!
       console.log(`[EmailService] PREVIEW LIVE EMAIL BILL HERE: ${previewUrl}`);
       console.log(`======================================================\n`);
     } else {
-      console.log(`[EmailService] Bill email successfully sent to ${customerEmail}. Message ID: ${info.messageId}`);
+      console.log(`[EmailService] ✅ Bill email successfully sent to ${customerEmail}. Message ID: ${info.messageId}`);
     }
   } catch (error) {
-    console.error('[EmailService] Error sending bill email:', error.message || error);
+    console.error('[EmailService] ❌ Error sending bill email:', error.stack || error.message || error);
   }
 };
 
