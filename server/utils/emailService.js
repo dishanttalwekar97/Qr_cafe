@@ -1,7 +1,19 @@
 const path = require('path');
 const dotenv = require('dotenv');
+const dns = require('dns');
 const nodemailer = require('nodemailer');
 const Tenant = require('../models/Tenant');
+
+/**
+ * Custom DNS lookup forcing IPv4 resolution to prevent ENETUNREACH errors on cloud platforms without IPv6 (like Render).
+ */
+const ipv4Lookup = (hostname, options, callback) => {
+  if (typeof options === 'function') {
+    callback = options;
+    options = {};
+  }
+  return dns.lookup(hostname, { ...options, family: 4 }, callback);
+};
 
 /**
  * Get nodemailer transporter using environment variables or automatic Ethereal test account fallback.
@@ -18,27 +30,24 @@ const getTransporter = async () => {
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
-    // For Gmail on cloud platforms (Render/AWS/Heroku), service: 'gmail' uses SSL (port 465) directly, preventing port 587 STARTTLS socket hangs.
-    const transportConfig = isGmail
-      ? {
-          service: 'gmail',
-          auth: { user, pass },
-          connectionTimeout: 10000,
-          greetingTimeout: 10000,
-          socketTimeout: 15000,
-        }
-      : {
-          host,
-          port,
-          secure: port === 465,
-          auth: { user, pass },
-          connectionTimeout: 10000,
-          greetingTimeout: 10000,
-          socketTimeout: 15000,
-          tls: {
-            rejectUnauthorized: false,
-          },
-        };
+    const targetHost = isGmail ? 'smtp.gmail.com' : host;
+    const isSecure = port === 465;
+
+    const transportConfig = {
+      host: targetHost,
+      port: port,
+      secure: isSecure,
+      auth: { user, pass },
+      family: 4,
+      lookup: ipv4Lookup,
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+      tls: {
+        rejectUnauthorized: false,
+        servername: targetHost,
+      },
+    };
 
     return {
       transporter: nodemailer.createTransport(transportConfig),
