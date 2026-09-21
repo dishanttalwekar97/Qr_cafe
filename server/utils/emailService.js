@@ -13,7 +13,8 @@ const getTransporter = async () => {
   const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const port = Number(process.env.SMTP_PORT) || 587;
   const user = String(process.env.SMTP_USER || '').trim();
-  const pass = String(process.env.SMTP_PASS || '').trim();
+  // Strip all spaces from Gmail App Password in case copied with spaces (e.g., "abcd efgh ijkl mnop")
+  const pass = String(process.env.SMTP_PASS || '').trim().replace(/\s+/g, '');
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
@@ -27,6 +28,9 @@ const getTransporter = async () => {
           port,
           secure: port === 465,
           auth: { user, pass },
+          tls: {
+            rejectUnauthorized: false,
+          },
         };
 
     return {
@@ -98,7 +102,8 @@ const sendOrderBillEmail = async (order, overrideCafeName) => {
       return;
     }
 
-    const fromAddress = process.env.SMTP_FROM || `"${cafeName}" <salesqrcafe@gmail.com>`;
+    const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
+    const fromAddress = rawFrom || `"${cafeName}" <${process.env.SMTP_USER || 'salesqrcafe@gmail.com'}>`;
     const orderIdShort = String(order._id).slice(-6).toUpperCase();
     const orderDate = new Date(order.createdAt || Date.now()).toLocaleString('en-IN', {
       dateStyle: 'medium',
@@ -134,8 +139,8 @@ const sendOrderBillEmail = async (order, overrideCafeName) => {
       order.paymentMethod === 'cod'
         ? 'Cash on Counter'
         : order.paymentMethod === 'upi'
-        ? 'UPI Payment'
-        : 'Razorpay / Online';
+          ? 'UPI Payment'
+          : 'Razorpay / Online';
 
     const isPaid = order.paymentStatus === 'paid';
     const statusBg = isPaid ? '#dcfce7' : '#fef3c7';
@@ -208,15 +213,14 @@ const sendOrderBillEmail = async (order, overrideCafeName) => {
                     <td style="padding: 6px 0; color: #64748b;">Email Address:</td>
                     <td style="padding: 6px 0; color: #2563eb; font-weight: 600;">${customerEmail}</td>
                   </tr>
-                  ${
-                    order.instructions
-                      ? `
+                  ${order.instructions
+        ? `
                   <tr>
                     <td style="padding: 6px 0; color: #64748b;">Special Instructions:</td>
                     <td style="padding: 6px 0; color: #d97706; font-weight: 600;">"${order.instructions}"</td>
                   </tr>`
-                      : ''
-                  }
+        : ''
+      }
                 </table>
               </div>
             </div>

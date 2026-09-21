@@ -20,15 +20,15 @@ const getTransporter = async () => {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
     const transportConfig = isGmail
       ? {
-          service: 'gmail',
-          auth: { user, pass },
-        }
+        service: 'gmail',
+        auth: { user, pass },
+      }
       : {
-          host,
-          port,
-          secure: port === 465,
-          auth: { user, pass },
-        };
+        host,
+        port,
+        secure: port === 465,
+        auth: { user, pass },
+      };
 
     return {
       transporter: nodemailer.createTransport(transportConfig),
@@ -143,8 +143,8 @@ const processCampaignQueue = async () => {
           failed > 0 && sent > 0
             ? 'PARTIALLY_COMPLETED'
             : failed > 0 && sent === 0
-            ? 'FAILED'
-            : 'COMPLETED';
+              ? 'FAILED'
+              : 'COMPLETED';
 
         await currentCampaign.save();
         console.log(`[CampaignWorker] Campaign "${currentCampaign.name}" (${currentCampaign._id}) finished. Sent: ${sent}, Failed: ${failed}, Skipped: ${skipped}`);
@@ -178,10 +178,10 @@ const processCampaignQueue = async () => {
 
         const validUntilFormatted = currentCampaign.endDate
           ? new Date(currentCampaign.endDate).toLocaleDateString('en-IN', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          })
           : 'Limited Period';
 
         const variables = {
@@ -229,17 +229,16 @@ const processCampaignQueue = async () => {
                   <p style="margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; color: #ea580c; letter-spacing: 1px;">EXCLUSIVE DISCOUNT</p>
                   <h2 style="margin: 6px 0; font-size: 24px; font-weight: 900; color: #9a3412;">${currentCampaign.offerTitle}</h2>
                   
-                  ${
-                    currentCampaign.couponCode
-                      ? `
+                  ${currentCampaign.couponCode
+            ? `
                   <div style="margin-top: 14px;">
                     <span style="display: inline-block; background: #0f172a; color: #ffffff; padding: 10px 20px; border-radius: 8px; font-size: 18px; font-weight: 800; letter-spacing: 2px; border: 1px solid #334155;">
                       ${currentCampaign.couponCode}
                     </span>
                     <p style="margin: 6px 0 0 0; font-size: 12px; color: #7c2d12;">Use this coupon code at checkout</p>
                   </div>`
-                      : ''
-                  }
+            : ''
+          }
 
                   <p style="margin: 14px 0 0 0; font-size: 12px; font-weight: 600; color: #9a3412;">
                     Offer valid until: <strong>${validUntilFormatted}</strong>
