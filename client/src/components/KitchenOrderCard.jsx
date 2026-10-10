@@ -66,11 +66,10 @@ function KitchenOrderCard({ order, onStatusChange }) {
 
         <button
           type="button"
-          className={`w-full rounded-xl px-4 py-3 text-sm font-bold text-white shadow-lg transition-all hover:brightness-105 active:scale-[0.99] ${
-            isAccepted
-              ? 'bg-gradient-to-r from-[#06b6d4] to-[#6366f1] shadow-[0_12px_24px_rgba(99,102,241,0.35)]'
-              : 'bg-gradient-to-r from-emerald-500 to-teal-600 shadow-emerald-500/30'
-          }`}
+          className={`w-full rounded-xl px-4 py-3 text-sm font-bold text-white shadow-lg transition-all hover:brightness-105 active:scale-[0.99] ${isAccepted
+            ? 'bg-gradient-to-r from-[#06b6d4] to-[#6366f1] shadow-[0_12px_24px_rgba(99,102,241,0.35)]'
+            : 'bg-gradient-to-r from-emerald-500 to-teal-600 shadow-emerald-500/30'
+            }`}
           onClick={() => onStatusChange(order._id, nextAction)}
         >
           {nextLabel}

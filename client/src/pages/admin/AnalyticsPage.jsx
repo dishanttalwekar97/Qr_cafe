@@ -12,27 +12,37 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  BarChart3,
+  Calendar,
   CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   Crown,
   Filter,
   Flame,
+  Layers,
+  LineChart as LineChartIcon,
+  RefreshCw,
   ShoppingBag,
   Sparkles,
+  Table as TableIcon,
   Target,
   TrendingUp,
 } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
+import StatusBadge from '../../components/StatusBadge';
 import { getOrders } from '../../services/orderService';
 
 const PRESET_RANGES = [
   { key: '7d', label: '7 Days', days: 7 },
   { key: '30d', label: '30 Days', days: 30 },
   { key: '90d', label: '90 Days', days: 90 },
-  { key: 'custom', label: 'Custom', days: null },
+  { key: 'custom', label: 'Custom Range', days: null },
 ];
 
 const STATUS_OPTIONS = [
-  { key: 'all', label: 'All statuses' },
+  { key: 'all', label: 'All Statuses' },
   { key: 'confirmed', label: 'Confirmed' },
   { key: 'preparing', label: 'Preparing' },
   { key: 'ready', label: 'Ready' },
@@ -40,14 +50,14 @@ const STATUS_OPTIONS = [
 ];
 
 const CHART_TYPES = [
-  { key: 'line', label: 'Line chart' },
-  { key: 'bar', label: 'Bar chart' },
+  { key: 'line', label: 'Smooth Area Trend' },
+  { key: 'bar', label: 'Bar Column Chart' },
 ];
 
 const GRANULARITY_OPTIONS = [
-  { key: 'day', label: 'Daily' },
-  { key: 'week', label: 'Weekly' },
-  { key: 'month', label: 'Monthly' },
+  { key: 'day', label: 'Daily View' },
+  { key: 'week', label: 'Weekly View' },
+  { key: 'month', label: 'Monthly View' },
 ];
 
 const INITIAL_FILTERS = {
@@ -184,12 +194,14 @@ const buildRevenueBuckets = (orders, start, end, granularity) => {
   return data;
 };
 
+// Light aesthetic chart tooltip styling matching page theme
 const chartTooltipStyle = {
-  background: 'rgba(18, 26, 43, 0.96)',
-  border: '1px solid rgba(110, 168, 255, 0.18)',
-  borderRadius: '18px',
-  boxShadow: '0 18px 50px rgba(9, 14, 25, 0.35)',
-  color: '#e8f0ff',
+  background: '#ffffff',
+  border: '1px solid #eadfce',
+  borderRadius: '16px',
+  boxShadow: '0 10px 30px rgba(90, 50, 20, 0.12)',
+  color: '#1f1a16',
+  padding: '12px 16px',
 };
 
 const getItemOrderShare = (orders, itemName) => {
@@ -211,33 +223,33 @@ function AnalyticsPage() {
   const [error, setError] = useState('');
   const perPage = 6;
 
+  const loadOrders = async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const { start, end } = getRangeDates(appliedFilters);
+      const data = await getOrders();
+      const filtered = data.filter((order) => {
+        const createdAt = new Date(order.createdAt);
+        const isInRange = createdAt >= start && createdAt <= end;
+        const matchesStatus =
+          appliedFilters.status === 'all' || order.status === appliedFilters.status;
+
+        return isInRange && matchesStatus;
+      });
+
+      setOrders(filtered);
+      setPage(1);
+    } catch {
+      setError('Unable to load analytics data. Please try again.');
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const loadOrders = async () => {
-      setLoading(true);
-      setError('');
-
-      try {
-        const { start, end } = getRangeDates(appliedFilters);
-        const data = await getOrders();
-        const filtered = data.filter((order) => {
-          const createdAt = new Date(order.createdAt);
-          const isInRange = createdAt >= start && createdAt <= end;
-          const matchesStatus =
-            appliedFilters.status === 'all' || order.status === appliedFilters.status;
-
-          return isInRange && matchesStatus;
-        });
-
-        setOrders(filtered);
-        setPage(1);
-      } catch {
-        setError('Unable to load analytics data. Please try again.');
-        setOrders([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     loadOrders();
   }, [appliedFilters]);
 
@@ -258,10 +270,11 @@ function AnalyticsPage() {
   const topItems = useMemo(() => {
     const map = new Map();
     orders.forEach((order) => {
-      order.items.forEach((item) => {
-        const existing = map.get(item.name) || { qty: 0, orderShare: 0 };
-        map.set(item.name, {
-          qty: existing.qty + item.quantity,
+      (order.items || []).forEach((item) => {
+        const itemName = item.name || (item.item && item.item.name) || 'Unknown Item';
+        const existing = map.get(itemName) || { qty: 0, orderShare: 0 };
+        map.set(itemName, {
+          qty: existing.qty + Number(item.quantity || 1),
           orderShare: 0,
         });
       });
@@ -340,291 +353,414 @@ function AnalyticsPage() {
   };
 
   return (
-    <Sidebar>
-      <div className="mb-5 overflow-hidden rounded-[32px] border border-[#eadfce] bg-[linear-gradient(135deg,#fff9f1_0%,#fff6ee_40%,#fdf1e4_100%)] p-5 shadow-[0_18px_45px_rgba(90,50,20,0.10)] md:p-6">
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+    <Sidebar hideSidebar={false}>
+      {/* Page Banner Header */}
+      <div className="mb-6 overflow-hidden rounded-[32px] border border-[#eadfce] bg-[linear-gradient(135deg,#fff9f1_0%,#fff6ee_40%,#fdf1e4_100%)] p-6 shadow-[0_18px_45px_rgba(90,50,20,0.08)] md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#f2d9bb] bg-white/75 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#a0632d]">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#f2d9bb] bg-white/80 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#a0632d] shadow-sm">
               <Sparkles size={14} />
               Analytics Studio
             </div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#1f1a16]">A cleaner, sharper view of cafe performance</h1>
-            <p className="mt-2 text-sm text-[#7b6f62]">
-              Follow revenue movement, order momentum, and your best-selling items in a layout that is easier to scan.
+            <h1 className="text-3xl font-bold tracking-tight text-[#1f1a16] md:text-4xl">
+              Cafe Performance & Sales Intelligence
+            </h1>
+            <p className="mt-2 text-sm font-medium leading-relaxed text-[#7b6f62]">
+              Track revenue momentum, analyze sales flow, discover top-selling menu items, and inspect order performance.
             </p>
           </div>
 
-          <div className="grid min-w-[260px] gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#efdcc6] bg-white/80 p-4 shadow-[0_10px_25px_rgba(90,50,20,0.06)]">
+          {/* Range & Peak Indicators */}
+          <div className="grid min-w-[280px] gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#efdcc6] bg-white/90 p-4 shadow-[0_8px_20px_rgba(90,50,20,0.05)]">
               <div className="mb-2 flex items-center gap-2 text-[#b06d31]">
                 <CalendarRange size={16} />
-                <span className="text-xs font-semibold uppercase tracking-[0.14em]">Active Range</span>
+                <span className="text-xs font-bold uppercase tracking-[0.14em]">Active Window</span>
               </div>
-              <p className="text-sm font-semibold text-[#2a211b]">
-                {activeStartDate.toLocaleDateString()} - {activeEndDate.toLocaleDateString()}
+              <p className="text-sm font-bold text-[#2a211b]">
+                {activeStartDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} -{' '}
+                {activeEndDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })}
               </p>
             </div>
-            <div className="rounded-2xl border border-[#d7b48e] bg-[radial-gradient(circle_at_top_left,#ffddb8,transparent_45%),linear-gradient(135deg,#6f3f17_0%,#2a211b_100%)] p-4 text-white shadow-[0_16px_30px_rgba(42,33,27,0.18)]">
+
+            <div className="rounded-2xl border border-[#d7b48e] bg-[radial-gradient(circle_at_top_left,#ffddb8,transparent_45%),linear-gradient(135deg,#6f3f17_0%,#2a211b_100%)] p-4 text-white shadow-[0_12px_25px_rgba(42,33,27,0.18)]">
               <div className="mb-2 flex items-center gap-2 text-[#ffd6a8]">
                 <TrendingUp size={16} />
-                <span className="text-xs font-semibold uppercase tracking-[0.14em]">Peak Revenue</span>
+                <span className="text-xs font-bold uppercase tracking-[0.14em]">Peak Revenue</span>
               </div>
-              <p className="text-lg font-semibold text-[#fff7ef]">{peakRevenueBucket ? formatCompactCurrency(peakRevenueBucket.revenue) : formatCurrency(0)}</p>
-              <p className="text-xs text-[#f7dcc0]">
-                {peakRevenueBucket ? peakRevenueBucket.date : 'No chart data yet'}
+              <p className="text-lg font-bold text-[#fff7ef]">
+                {peakRevenueBucket ? formatCompactCurrency(peakRevenueBucket.revenue) : formatCurrency(0)}
+              </p>
+              <p className="text-xs text-[#f7dcc0] font-medium">
+                {peakRevenueBucket ? peakRevenueBucket.date : 'No data'}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="space-y-1 text-sm">
-            <span className="font-semibold text-[var(--text-muted)]">Status</span>
-            <select
-              className="input-base py-2.5"
-              value={draftFilters.status}
-              onChange={(event) =>
-                setDraftFilters((prev) => ({ ...prev, status: event.target.value }))
-              }
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
+        {/* Filter Controls Panel */}
+        <div className="mt-6 rounded-2xl border border-[#ebdccb] bg-white/70 p-5 backdrop-blur-md">
+          {/* Preset Buttons */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#ebdccb] pb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-2 text-xs font-bold uppercase tracking-wider text-[#8e7968] flex items-center gap-1.5">
+                <Filter size={14} /> Presets:
+              </span>
+              {PRESET_RANGES.map((range) => (
+                <button
+                  key={range.key}
+                  type="button"
+                  className={`rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+                    draftFilters.range === range.key
+                      ? 'bg-[#2a211b] text-white shadow-md'
+                      : 'bg-white text-[#7b6f62] border border-[#eadfce] hover:bg-[#f7efe7]'
+                  }`}
+                  onClick={() => setDraftFilters((prev) => ({ ...prev, range: range.key }))}
+                >
+                  {range.label}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
 
-          <label className="space-y-1 text-sm">
-            <span className="font-semibold text-[var(--text-muted)]">Chart type</span>
-            <select
-              className="input-base py-2.5"
-              value={draftFilters.chartType}
-              onChange={(event) =>
-                setDraftFilters((prev) => ({ ...prev, chartType: event.target.value }))
-              }
-            >
-              {CHART_TYPES.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.key === 'line' ? 'Smooth trend' : option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn-primary px-5 py-2 text-xs font-bold flex items-center gap-1.5 shadow-md"
+                onClick={applyFilters}
+              >
+                Apply Customization
+              </button>
+              <button
+                type="button"
+                className="btn-ghost px-4 py-2 text-xs font-bold flex items-center gap-1.5"
+                onClick={resetFilters}
+              >
+                <RefreshCw size={12} /> Reset
+              </button>
+            </div>
+          </div>
 
-          <label className="space-y-1 text-sm">
-            <span className="font-semibold text-[var(--text-muted)]">Granularity</span>
-            <select
-              className="input-base py-2.5"
-              value={draftFilters.granularity}
-              onChange={(event) =>
-                setDraftFilters((prev) => ({ ...prev, granularity: event.target.value }))
-              }
-            >
-              {GRANULARITY_OPTIONS.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* Custom Date Pickers if selected */}
+          {draftFilters.range === 'custom' && (
+            <div className="mb-4 grid gap-3 md:grid-cols-2 rounded-xl border border-[#f0e3d5] bg-white/90 p-3">
+              <label className="space-y-1 text-xs font-bold text-[#7b6f62]">
+                <span>Start Date</span>
+                <input
+                  type="date"
+                  className="input-base py-2 text-xs"
+                  value={draftFilters.customStart}
+                  max={draftFilters.customEnd || toDateInputValue(new Date())}
+                  onChange={(event) =>
+                    setDraftFilters((prev) => ({ ...prev, customStart: event.target.value }))
+                  }
+                />
+              </label>
+              <label className="space-y-1 text-xs font-bold text-[#7b6f62]">
+                <span>End Date</span>
+                <input
+                  type="date"
+                  className="input-base py-2 text-xs"
+                  value={draftFilters.customEnd}
+                  min={draftFilters.customStart || undefined}
+                  max={toDateInputValue(new Date())}
+                  onChange={(event) =>
+                    setDraftFilters((prev) => ({ ...prev, customEnd: event.target.value }))
+                  }
+                />
+              </label>
+            </div>
+          )}
 
-          <label className="space-y-1 text-sm">
-            <span className="font-semibold text-[var(--text-muted)]">Top items limit</span>
-            <select
-              className="input-base py-2.5"
-              value={draftFilters.topLimit}
-              onChange={(event) =>
-                setDraftFilters((prev) => ({ ...prev, topLimit: Number(event.target.value) }))
-              }
-            >
-              {[3, 5, 8, 10].map((count) => (
-                <option key={count} value={count}>
-                  Top {count}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {PRESET_RANGES.map((range) => (
-            <button
-              key={range.key}
-              type="button"
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
-                draftFilters.range === range.key
-                  ? 'bg-[#2a211b] text-white shadow-[0_10px_20px_rgba(42,33,27,0.18)]'
-                  : 'bg-white/80 text-[var(--text-muted)] hover:bg-[#f7efe7]'
-              }`}
-              onClick={() => setDraftFilters((prev) => ({ ...prev, range: range.key }))}
-            >
-              {range.label}
-            </button>
-          ))}
-        </div>
-
-        {draftFilters.range === 'custom' && (
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <label className="space-y-1 text-sm">
-              <span className="font-semibold text-[var(--text-muted)]">Custom start date</span>
-              <input
-                type="date"
-                className="input-base py-2.5"
-                value={draftFilters.customStart}
-                max={draftFilters.customEnd || toDateInputValue(new Date())}
+          {/* Filters Select Inputs */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1 text-xs font-bold text-[#7b6f62]">
+              <span>Order Status</span>
+              <select
+                className="input-base py-2 text-xs font-semibold"
+                value={draftFilters.status}
                 onChange={(event) =>
-                  setDraftFilters((prev) => ({ ...prev, customStart: event.target.value }))
+                  setDraftFilters((prev) => ({ ...prev, status: event.target.value }))
                 }
-              />
+              >
+                {STATUS_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </label>
-            <label className="space-y-1 text-sm">
-              <span className="font-semibold text-[var(--text-muted)]">Custom end date</span>
-              <input
-                type="date"
-                className="input-base py-2.5"
-                value={draftFilters.customEnd}
-                min={draftFilters.customStart || undefined}
-                max={toDateInputValue(new Date())}
+
+            <label className="space-y-1 text-xs font-bold text-[#7b6f62]">
+              <span>Chart Visualization</span>
+              <select
+                className="input-base py-2 text-xs font-semibold"
+                value={draftFilters.chartType}
                 onChange={(event) =>
-                  setDraftFilters((prev) => ({ ...prev, customEnd: event.target.value }))
+                  setDraftFilters((prev) => ({ ...prev, chartType: event.target.value }))
                 }
-              />
+              >
+                {CHART_TYPES.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1 text-xs font-bold text-[#7b6f62]">
+              <span>Granularity</span>
+              <select
+                className="input-base py-2 text-xs font-semibold"
+                value={draftFilters.granularity}
+                onChange={(event) =>
+                  setDraftFilters((prev) => ({ ...prev, granularity: event.target.value }))
+                }
+              >
+                {GRANULARITY_OPTIONS.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1 text-xs font-bold text-[#7b6f62]">
+              <span>Top Sellers Count</span>
+              <select
+                className="input-base py-2 text-xs font-semibold"
+                value={draftFilters.topLimit}
+                onChange={(event) =>
+                  setDraftFilters((prev) => ({ ...prev, topLimit: Number(event.target.value) }))
+                }
+              >
+                {[3, 5, 8, 10].map((count) => (
+                  <option key={count} value={count}>
+                    Top {count} Items
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
-        )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-primary px-5 py-2.5" onClick={applyFilters}>
-            Apply customization
-          </button>
-          <button type="button" className="btn-ghost px-5 py-2.5" onClick={resetFilters}>
-            Reset
-          </button>
-          {loading && <span className="text-sm text-[var(--text-muted)]">Loading analytics...</span>}
-        </div>
+          {loading && (
+            <p className="mt-3 text-xs font-semibold text-[#a0632d] flex items-center gap-1.5">
+              <RefreshCw size={12} className="animate-spin" /> Fetching updated analytics...
+            </p>
+          )}
 
-        {error && <p className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      </div>
-
-      <div className="mb-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#fffdf9_0%,#fff2df_100%)] p-4 shadow-[0_12px_30px_rgba(90,50,20,0.08)]">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8d7966]">Total Revenue</p>
-            <span className="rounded-full bg-[#fff2df] p-2 text-[#ca7a22]"><TrendingUp size={16} /></span>
-          </div>
-          <p className="mt-3 text-2xl font-semibold text-[#241b15]">{formatCurrency(summary.revenue)}</p>
-          <p className="mt-1 text-xs text-[#9a826f]">Revenue collected in the selected window</p>
-        </div>
-        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#ffffff_0%,#f7f3ff_100%)] p-4 shadow-[0_12px_30px_rgba(90,50,20,0.08)]">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8d7966]">Orders</p>
-            <span className="rounded-full bg-[#f0ebff] p-2 text-[#6f5bd3]"><ShoppingBag size={16} /></span>
-          </div>
-          <p className="mt-3 text-2xl font-semibold text-[#241b15]">{summary.orderCount}</p>
-          <p className="mt-1 text-xs text-[#9a826f]">All orders matching your current filters</p>
-        </div>
-        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#ffffff_0%,#eaf9f6_100%)] p-4 shadow-[0_12px_30px_rgba(90,50,20,0.08)]">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8d7966]">Avg Order Value</p>
-            <span className="rounded-full bg-[#def7f1] p-2 text-[#0f9f87]"><Target size={16} /></span>
-          </div>
-          <p className="mt-3 text-2xl font-semibold text-[#241b15]">{formatCurrency(summary.avgOrderValue)}</p>
-          <p className="mt-1 text-xs text-[#9a826f]">How much each order contributes on average</p>
-        </div>
-        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#fffef9_0%,#ffeceb_100%)] p-4 shadow-[0_12px_30px_rgba(90,50,20,0.08)]">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8d7966]">Completion Rate</p>
-            <span className="rounded-full bg-[#ffe4e1] p-2 text-[#d15a47]"><Flame size={16} /></span>
-          </div>
-          <p className="mt-3 text-2xl font-semibold text-[#241b15]">{summary.completionRate.toFixed(1)}%</p>
-          <p className="mt-1 text-xs text-[#9a826f]">{summary.uniqueTables} active tables in this range</p>
+          {error && (
+            <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700">
+              {error}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.45fr_0.95fr]">
-        <div className="overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#fffdfa_0%,#f9f3ec_100%)] p-5 shadow-[0_16px_38px_rgba(90,50,20,0.08)]">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9a7c64]">Revenue Story</p>
-              <h2 className="mt-1 text-xl font-semibold text-[#1f1a16]">Revenue trend with order flow overlay</h2>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#eadfce] bg-white/85 px-3 py-1.5 text-xs font-semibold text-[#7c6654]">
-              <Filter size={14} />
-              {appliedFilters.granularity === 'day' ? 'Daily view' : appliedFilters.granularity === 'week' ? 'Weekly view' : 'Monthly view'}
-            </div>
+      {/* KPI Cards Grid */}
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Total Revenue */}
+        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#fffdf9_0%,#fff2df_100%)] p-5 shadow-[0_10px_25px_rgba(90,50,20,0.06)] transition-transform hover:-translate-y-0.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#8d7966]">Total Revenue</p>
+            <span className="rounded-2xl bg-[#fff2df] p-2.5 text-[#ca7a22] shadow-sm">
+              <TrendingUp size={18} />
+            </span>
           </div>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              {appliedFilters.chartType === 'bar' ? (
-                <BarChart data={revenueData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="analyticsRevenueBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ff9d4d" />
-                      <stop offset="100%" stopColor="#e96918" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#e7dbcf" />
-                  <XAxis dataKey="date" stroke="#9a8573" tickLine={false} axisLine={false} />
-                  <YAxis stroke="#9a8573" tickLine={false} axisLine={false} tickFormatter={(value) => formatCompactCurrency(value)} />
-                  <Tooltip
-                    contentStyle={chartTooltipStyle}
-                    formatter={(value, name) => [name === 'revenue' ? formatCurrency(value) : value, name === 'revenue' ? 'Revenue' : 'Orders']}
-                    labelStyle={{ color: '#f8ddbf', fontWeight: 700 }}
-                  />
-                  <Bar dataKey="revenue" fill="url(#analyticsRevenueBar)" radius={[12, 12, 4, 4]} />
-                </BarChart>
-              ) : (
-                <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="analyticsRevenueArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ff9d4d" stopOpacity={0.45} />
-                      <stop offset="100%" stopColor="#ff9d4d" stopOpacity={0.02} />
-                    </linearGradient>
-                    <linearGradient id="analyticsOrdersLine" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#8b5cf6" />
-                      <stop offset="100%" stopColor="#4f46e5" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#e7dbcf" />
-                  <XAxis dataKey="date" stroke="#9a8573" tickLine={false} axisLine={false} />
-                  <YAxis stroke="#9a8573" tickLine={false} axisLine={false} tickFormatter={(value) => formatCompactCurrency(value)} />
-                  <Tooltip
-                    contentStyle={chartTooltipStyle}
-                    formatter={(value, name) => [name === 'revenue' ? formatCurrency(value) : value, name === 'revenue' ? 'Revenue' : 'Orders']}
-                    labelStyle={{ color: '#f8ddbf', fontWeight: 700 }}
-                  />
-                  <Area type="monotone" dataKey="revenue" stroke="#e96918" strokeWidth={3} fill="url(#analyticsRevenueArea)" />
-                  <Line type="monotone" dataKey="orders" stroke="url(#analyticsOrdersLine)" strokeWidth={2.5} dot={false} />
-                </AreaChart>
-              )}
-            </ResponsiveContainer>
-          </div>
-          <div className="mt-5 grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-[#eadfce] bg-white/85 p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7c64]">Trend Total</p>
-              <p className="mt-1 text-lg font-semibold text-[#241b15]">{formatCompactCurrency(summary.revenue)}</p>
-            </div>
-            <div className="rounded-2xl border border-[#eadfce] bg-white/85 p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7c64]">Peak Window</p>
-              <p className="mt-1 text-lg font-semibold text-[#241b15]">{peakRevenueBucket?.date || '--'}</p>
-            </div>
-            <div className="rounded-2xl border border-[#eadfce] bg-white/85 p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7c64]">Peak Revenue</p>
-              <p className="mt-1 text-lg font-semibold text-[#241b15]">{peakRevenueBucket ? formatCurrency(peakRevenueBucket.revenue) : formatCurrency(0)}</p>
-            </div>
-          </div>
+          <h3 className="mt-3 text-3xl font-extrabold text-[#241b15] tracking-tight">
+            {formatCurrency(summary.revenue)}
+          </h3>
+          <p className="mt-2 text-xs font-medium text-[#9a826f]">Non-cancelled sales in filter scope</p>
         </div>
 
-        <div className="space-y-5">
-          <div className="overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#ffffff_0%,#f8f1eb_100%)] p-5 shadow-[0_16px_38px_rgba(90,50,20,0.08)]">
-            <div className="mb-4 flex items-center justify-between">
+        {/* Total Orders */}
+        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#ffffff_0%,#f7f3ff_100%)] p-5 shadow-[0_10px_25px_rgba(90,50,20,0.06)] transition-transform hover:-translate-y-0.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#8d7966]">Total Orders</p>
+            <span className="rounded-2xl bg-[#f0ebff] p-2.5 text-[#6f5bd3] shadow-sm">
+              <ShoppingBag size={18} />
+            </span>
+          </div>
+          <h3 className="mt-3 text-3xl font-extrabold text-[#241b15] tracking-tight">
+            {summary.orderCount}
+          </h3>
+          <p className="mt-2 text-xs font-medium text-[#9a826f]">All orders matching selected status</p>
+        </div>
+
+        {/* Avg Order Value */}
+        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#ffffff_0%,#eaf9f6_100%)] p-5 shadow-[0_10px_25px_rgba(90,50,20,0.06)] transition-transform hover:-translate-y-0.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#8d7966]">Avg Order Value</p>
+            <span className="rounded-2xl bg-[#def7f1] p-2.5 text-[#0f9f87] shadow-sm">
+              <Target size={18} />
+            </span>
+          </div>
+          <h3 className="mt-3 text-3xl font-extrabold text-[#241b15] tracking-tight">
+            {formatCurrency(summary.avgOrderValue)}
+          </h3>
+          <p className="mt-2 text-xs font-medium text-[#9a826f]">Average revenue generated per order</p>
+        </div>
+
+        {/* Completion Rate */}
+        <div className="overflow-hidden rounded-[28px] border border-[#eadfce] bg-[linear-gradient(140deg,#fffef9_0%,#ffeceb_100%)] p-5 shadow-[0_10px_25px_rgba(90,50,20,0.06)] transition-transform hover:-translate-y-0.5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#8d7966]">Completion Rate</p>
+            <span className="rounded-2xl bg-[#ffe4e1] p-2.5 text-[#d15a47] shadow-sm">
+              <Flame size={18} />
+            </span>
+          </div>
+          <h3 className="mt-3 text-3xl font-extrabold text-[#241b15] tracking-tight">
+            {summary.completionRate.toFixed(1)}%
+          </h3>
+          <p className="mt-2 text-xs font-medium text-[#9a826f]">
+            {summary.uniqueTables} active tables served
+          </p>
+        </div>
+      </div>
+
+      {/* Main Content Area: Chart + Side Cards */}
+      <div className="grid gap-6 xl:grid-cols-[1.45fr_0.95fr]">
+        {/* Revenue Chart Section */}
+        <div className="overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#fffdfa_0%,#f9f3ec_100%)] p-6 shadow-[0_16px_38px_rgba(90,50,20,0.06)] flex flex-col justify-between">
+          <div>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#ebdccb] pb-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9a7c64]">Best Sellers</p>
-                <h2 className="mt-1 text-xl font-semibold text-[#1f1a16]">Top selling items</h2>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Revenue Movement</p>
+                <h2 className="mt-1 text-xl font-bold text-[#1f1a16] flex items-center gap-2">
+                  <BarChart3 size={20} className="text-[#e96918]" /> Sales Trend & Order Flow
+                </h2>
               </div>
-              <span className="rounded-full bg-[#fff0dd] p-2 text-[#ca7a22]"><Crown size={16} /></span>
+
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#7c6654]">
+                  <span className="inline-block h-3 w-3 rounded-full bg-[#e96918]" /> Revenue
+                  <span className="inline-block h-3 w-3 rounded-full bg-[#6366f1]" /> Orders
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#eadfce] bg-white/90 px-3 py-1 text-xs font-bold text-[#7c6654] shadow-sm">
+                  {appliedFilters.granularity === 'day'
+                    ? 'Daily View'
+                    : appliedFilters.granularity === 'week'
+                    ? 'Weekly View'
+                    : 'Monthly View'}
+                </div>
+              </div>
             </div>
+
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                {appliedFilters.chartType === 'bar' ? (
+                  <BarChart data={revenueData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="analyticsRevenueBar" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ff9d4d" />
+                        <stop offset="100%" stopColor="#e96918" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#e7dbcf" />
+                    <XAxis dataKey="date" stroke="#9a8573" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis
+                      stroke="#9a8573"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(value) => formatCompactCurrency(value)}
+                    />
+                    <Tooltip
+                      contentStyle={chartTooltipStyle}
+                      formatter={(value, name) => [
+                        name === 'revenue' ? formatCurrency(value) : value,
+                        name === 'revenue' ? 'Revenue' : 'Orders',
+                      ]}
+                      labelStyle={{ color: '#1f1a16', fontWeight: 700 }}
+                    />
+                    <Bar dataKey="revenue" fill="url(#analyticsRevenueBar)" radius={[10, 10, 4, 4]} />
+                  </BarChart>
+                ) : (
+                  <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="analyticsRevenueArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ff9d4d" stopOpacity={0.4} />
+                        <stop offset="100%" stopColor="#ff9d4d" stopOpacity={0.02} />
+                      </linearGradient>
+                      <linearGradient id="analyticsOrdersLine" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#8b5cf6" />
+                        <stop offset="100%" stopColor="#4f46e5" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#e7dbcf" />
+                    <XAxis dataKey="date" stroke="#9a8573" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis
+                      stroke="#9a8573"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(value) => formatCompactCurrency(value)}
+                    />
+                    <Tooltip
+                      contentStyle={chartTooltipStyle}
+                      formatter={(value, name) => [
+                        name === 'revenue' ? formatCurrency(value) : value,
+                        name === 'revenue' ? 'Revenue' : 'Orders',
+                      ]}
+                      labelStyle={{ color: '#1f1a16', fontWeight: 700 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="#e96918"
+                      strokeWidth={3}
+                      fill="url(#analyticsRevenueArea)"
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="orders"
+                      stroke="url(#analyticsOrdersLine)"
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                  </AreaChart>
+                )}
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-3 md:grid-cols-3">
+            <div className="rounded-2xl border border-[#eadfce] bg-white/90 p-3.5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Total Revenue</p>
+              <p className="mt-1 text-lg font-bold text-[#241b15]">
+                {formatCompactCurrency(summary.revenue)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#eadfce] bg-white/90 p-3.5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Peak Window</p>
+              <p className="mt-1 text-lg font-bold text-[#241b15]">
+                {peakRevenueBucket?.date || '--'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[#eadfce] bg-white/90 p-3.5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Peak Revenue</p>
+              <p className="mt-1 text-lg font-bold text-[#241b15]">
+                {peakRevenueBucket ? formatCurrency(peakRevenueBucket.revenue) : formatCurrency(0)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side Columns */}
+        <div className="space-y-6">
+          {/* Top Selling Items */}
+          <div className="overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#ffffff_0%,#f8f1eb_100%)] p-6 shadow-[0_16px_38px_rgba(90,50,20,0.06)]">
+            <div className="mb-4 flex items-center justify-between border-b border-[#ebdccb] pb-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Best Sellers</p>
+                <h2 className="mt-1 text-lg font-bold text-[#1f1a16] flex items-center gap-1.5">
+                  <Crown className="text-[#ca7a22]" size={18} /> Top Performing Dishes
+                </h2>
+              </div>
+              <span className="rounded-full bg-[#fff0dd] px-3 py-1 text-xs font-bold text-[#ca7a22]">
+                Top {topItems.length}
+              </span>
+            </div>
+
             <div className="space-y-3">
               {topItems.length ? (
                 topItems.map((item, index) => {
@@ -632,24 +768,35 @@ function AnalyticsPage() {
                   const width = Math.max(12, Math.round((item.qty / maxQty) * 100));
 
                   return (
-                    <div key={item.name} className="rounded-2xl border border-[#eadfce] bg-white/90 p-3 shadow-[0_8px_20px_rgba(90,50,20,0.05)]">
+                    <div
+                      key={item.name}
+                      className="rounded-2xl border border-[#eadfce] bg-white/90 p-3.5 shadow-sm transition-all hover:bg-white"
+                    >
                       <div className="mb-2 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2a211b] text-sm font-bold text-white">
-                            {index + 1}
+                          <span
+                            className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${
+                              index === 0
+                                ? 'bg-[#2a211b] text-amber-300 shadow-sm'
+                                : 'bg-[#f0e3d5] text-[#7c6654]'
+                            }`}
+                          >
+                            #{index + 1}
                           </span>
                           <div>
-                            <p className="font-semibold text-[#241b15]">{item.name}</p>
-                            <p className="text-xs text-[#95806d]">Ordered {item.qty} times</p>
+                            <p className="text-xs font-bold text-[#241b15]">{item.name}</p>
+                            <p className="text-[11px] font-medium text-[#95806d]">
+                              Ordered {item.qty} times
+                            </p>
                           </div>
                         </div>
-                        <span className="rounded-full bg-[#fff2df] px-3 py-1 text-xs font-semibold text-[#b56d2d]">
+                        <span className="rounded-full bg-[#fff2df] px-2.5 py-0.5 text-[11px] font-bold text-[#b56d2d]">
                           {item.orderShare}% of orders
                         </span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-[#f3e6d9]">
                         <div
-                          className="h-full rounded-full bg-[linear-gradient(90deg,#ffb468_0%,#ff8a2b_55%,#ea6a1a_100%)]"
+                          className="h-full rounded-full bg-[linear-gradient(90deg,#ffb468_0%,#ff8a2b_55%,#ea6a1a_100%)] transition-all duration-500"
                           style={{ width: `${width}%` }}
                         />
                       </div>
@@ -657,35 +804,39 @@ function AnalyticsPage() {
                   );
                 })
               ) : (
-                <div className="rounded-2xl border border-dashed border-[#e0d3c6] bg-white/80 px-4 py-10 text-center text-sm text-[#8e7968]">
-                  No item data available for this filter set.
+                <div className="rounded-2xl border border-dashed border-[#e0d3c6] bg-white/80 px-4 py-8 text-center text-xs font-medium text-[#8e7968]">
+                  No top item data for current filters.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#fffdfa_0%,#f6f0ff_100%)] p-5 shadow-[0_16px_38px_rgba(90,50,20,0.08)]">
-            <div className="mb-4 flex items-center justify-between">
+          {/* Status Breakdown */}
+          <div className="overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#fffdfa_0%,#f6f0ff_100%)] p-6 shadow-[0_16px_38px_rgba(90,50,20,0.06)]">
+            <div className="mb-4 flex items-center justify-between border-b border-[#ebdccb] pb-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9a7c64]">Status Mix</p>
-                <h2 className="mt-1 text-xl font-semibold text-[#1f1a16]">Order flow breakdown</h2>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Status Mix</p>
+                <h2 className="mt-1 text-lg font-bold text-[#1f1a16] flex items-center gap-1.5">
+                  <Layers className="text-[#6e59d9]" size={18} /> Order Status Distribution
+                </h2>
               </div>
-              <span className="rounded-full bg-[#efe9ff] p-2 text-[#6e59d9]"><Filter size={16} /></span>
             </div>
-            <div className="space-y-3">
+
+            <div className="space-y-3.5">
               {statusBreakdown.map((status) => (
-                <div key={status.key}>
-                  <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="font-medium text-[#3d3128]">{status.label}</span>
-                    <span className="text-[#8b7463]">{status.count} orders</span>
+                <div key={status.key} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-[#3d3128] capitalize">{status.label}</span>
+                    <span className="text-[#8b7463]">
+                      {status.count} orders ({status.share}%)
+                    </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-[#ece4f7]">
                     <div
-                      className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#6366f1_100%)]"
+                      className="h-full rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#6366f1_100%)] transition-all duration-500"
                       style={{ width: `${Math.max(status.share, status.count ? 8 : 0)}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-xs text-[#8b7463]">{status.share}% of filtered orders</p>
                 </div>
               ))}
             </div>
@@ -693,47 +844,57 @@ function AnalyticsPage() {
         </div>
       </div>
 
-      <div className="mt-5 overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#ffffff_0%,#faf6f1_100%)] p-5 shadow-[0_16px_38px_rgba(90,50,20,0.08)]">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Orders Directory Table */}
+      <div className="mt-8 overflow-hidden rounded-[32px] border border-[#e5d9cb] bg-[linear-gradient(180deg,#ffffff_0%,#faf6f1_100%)] p-6 shadow-[0_16px_38px_rgba(90,50,20,0.06)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#ebdccb] pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9a7c64]">Live Table</p>
-            <h2 className="mt-1 text-lg font-semibold text-[#1f1a16]">Recent Orders ({summary.orderCount})</h2>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#9a7c64]">Filtered Dataset</p>
+            <h2 className="mt-1 text-lg font-bold text-[#1f1a16] flex items-center gap-2">
+              <TableIcon size={18} className="text-[#a0632d]" /> Orders Log ({summary.orderCount})
+            </h2>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#eadfce] bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#7c6654]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#eadfce] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#7c6654] shadow-sm">
             <Sparkles size={14} />
-            Updated by selected filters
+            Showing Page {page} of {totalPages}
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+
+        <div className="overflow-x-auto rounded-2xl border border-[#ebdccb] bg-white shadow-sm">
+          <table className="w-full text-left text-xs font-medium">
             <thead>
-              <tr className="border-b border-[#e6dbd0] text-[var(--text-muted)]">
-                <th className="px-3 py-2">Table</th>
-                <th className="px-3 py-2">Customer</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Total</th>
-                <th className="px-3 py-2">Time</th>
+              <tr className="border-b border-[#ebdccb] bg-[#fdf8f2] text-[#8e7968] font-bold uppercase tracking-wider text-[11px]">
+                <th className="px-4 py-3">Table #</th>
+                <th className="px-4 py-3">Customer</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Total Price</th>
+                <th className="px-4 py-3">Date & Time</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#f3e8dc]">
               {paginatedOrders.map((order) => (
-                <tr key={order._id} className="border-b border-[#f0e7de] transition-colors hover:bg-[#fff8f1]">
-                  <td className="px-3 py-3 font-semibold text-[#382c24]">#{order.tableNumber}</td>
-                  <td className="px-3 py-3 text-[#382c24]">{order.customerName}</td>
-                  <td className="px-3 py-3 capitalize">
-                    <span className="rounded-full bg-[#f4ede5] px-2.5 py-1 text-xs font-semibold text-[#7c6654]">
-                      {order.status}
-                    </span>
+                <tr key={order._id} className="transition-colors hover:bg-[#fff9f3]">
+                  <td className="px-4 py-3.5 font-bold text-[#2a211b]">Table #{order.tableNumber}</td>
+                  <td className="px-4 py-3.5 font-semibold text-[#382c24]">{order.customerName || 'Walk-in'}</td>
+                  <td className="px-4 py-3.5">
+                    <StatusBadge status={order.status} />
                   </td>
-                  <td className="px-3 py-2 font-bold text-[#f97316]">{formatCurrency(order.totalPrice)}</td>
-                  <td className="px-3 py-2 text-[var(--text-muted)]">
-                    {new Date(order.createdAt).toLocaleString()}
+                  <td className="px-4 py-3.5 font-extrabold text-[#e96918]">
+                    {formatCurrency(order.totalPrice)}
+                  </td>
+                  <td className="px-4 py-3.5 text-[#8b7463] font-medium flex items-center gap-1.5">
+                    <Clock size={12} />
+                    {new Date(order.createdAt).toLocaleString([], {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
                   </td>
                 </tr>
               ))}
               {!paginatedOrders.length && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-[var(--text-muted)]">
+                  <td colSpan={5} className="px-4 py-10 text-center text-xs font-semibold text-[#8b7463]">
                     {loading ? 'Loading orders...' : 'No orders found for selected filters.'}
                   </td>
                 </tr>
@@ -742,27 +903,55 @@ function AnalyticsPage() {
           </table>
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            className="rounded-xl border border-[#ddd2c6] bg-white px-3 py-1.5 text-sm text-[#5d4a3d] shadow-sm disabled:opacity-50"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Prev
-          </button>
-          <span className="text-sm text-[var(--text-muted)]">
-            {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            className="rounded-xl border border-[#ddd2c6] bg-white px-3 py-1.5 text-sm text-[#5d4a3d] shadow-sm disabled:opacity-50"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          >
-            Next
-          </button>
-        </div>
+        {/* Pagination Bar */}
+        {orders.length > perPage && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#ebdccb] pt-4">
+            <p className="text-xs text-[#8b7463] font-medium">
+              Showing <span className="font-bold text-[#2a211b]">{(page - 1) * perPage + 1}</span> to{' '}
+              <span className="font-bold text-[#2a211b]">
+                {Math.min(page * perPage, orders.length)}
+              </span>{' '}
+              of <span className="font-bold text-[#2a211b]">{orders.length}</span> entries
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="flex items-center gap-1 rounded-xl border border-[#ddd2c6] bg-white px-3 py-1.5 text-xs font-bold text-[#5d4a3d] shadow-sm transition-all hover:bg-[#fdf8f2] disabled:opacity-40"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                <ChevronLeft size={14} /> Prev
+              </button>
+
+              <div className="flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                  <button
+                    key={pg}
+                    type="button"
+                    onClick={() => setPage(pg)}
+                    className={`h-7 w-7 rounded-lg text-xs font-bold transition-all ${
+                      page === pg
+                        ? 'bg-[#2a211b] text-white shadow-sm'
+                        : 'border border-[#ddd2c6] bg-white text-[#7c6654] hover:bg-[#fdf8f2]'
+                    }`}
+                  >
+                    {pg}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="flex items-center gap-1 rounded-xl border border-[#ddd2c6] bg-white px-3 py-1.5 text-xs font-bold text-[#5d4a3d] shadow-sm transition-all hover:bg-[#fdf8f2] disabled:opacity-40"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+              >
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </Sidebar>
   );
