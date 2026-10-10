@@ -30,27 +30,24 @@ const getTransporter = async () => {
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
+    const targetHost = isGmail ? 'smtp.gmail.com' : host;
+    const isSecure = port === 465;
 
-    const transportConfig = isGmail
-      ? {
-          service: 'gmail',
-          auth: { user, pass },
-          connectionTimeout: 15000,
-          greetingTimeout: 15000,
-          socketTimeout: 20000,
-        }
-      : {
-          host: host,
-          port: port,
-          secure: port === 465,
-          auth: { user, pass },
-          connectionTimeout: 15000,
-          greetingTimeout: 15000,
-          socketTimeout: 20000,
-          tls: {
-            rejectUnauthorized: false,
-          },
-        };
+    const transportConfig = {
+      host: targetHost,
+      port: port,
+      secure: isSecure,
+      auth: { user, pass },
+      family: 4,
+      lookup: ipv4Lookup,
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
+      tls: {
+        rejectUnauthorized: false,
+        servername: targetHost,
+      },
+    };
 
     return {
       transporter: nodemailer.createTransport(transportConfig),
