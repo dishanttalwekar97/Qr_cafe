@@ -23,47 +23,69 @@ const getTransporter = async () => {
   dotenv.config({ path: path.join(__dirname, '../.env') });
 
   const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim().replace(/^["']|["']$/g, '');
-  const portStr = String(process.env.SMTP_PORT || '465').trim().replace(/^["']|["']$/g, '');
-  const port = Number(portStr) || 465;
+  const portStr = String(process.env.SMTP_PORT || '587').trim().replace(/^["']|["']$/g, '');
+  const port = Number(portStr) || 587;
   const user = String(process.env.SMTP_USER || '').trim().replace(/^["']|["']$/g, '');
   // Strip all spaces and quotes from Gmail App Password
   const pass = String(process.env.SMTP_PASS || '').trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
+    const targetHost = isGmail ? 'smtp.gmail.com' : host;
 
-    // Transport configs to try (for Gmail: service: 'gmail' first, then host/port fallback)
-    const primaryConfig = isGmail
-      ? {
-          service: 'gmail',
-          auth: { user, pass },
-          family: 4,
-          lookup: ipv4Lookup,
-          connectionTimeout: 15000,
-          greetingTimeout: 15000,
-          socketTimeout: 20000,
-          tls: { rejectUnauthorized: false },
-        }
-      : {
-          host: host,
-          port: port,
-          secure: port === 465,
-          auth: { user, pass },
-          family: 4,
-          lookup: ipv4Lookup,
-          connectionTimeout: 15000,
-          greetingTimeout: 15000,
-          socketTimeout: 20000,
-          tls: {
-            rejectUnauthorized: false,
-            servername: host,
-          },
-        };
-
-    return {
-      transporter: nodemailer.createTransport(primaryConfig),
-      isTest: false,
+    // Config A: User specified host & port (e.g. 465 or 587)
+    const primaryConfig = {
+      host: targetHost,
+      port: port,
+      secure: port === 465,
+      requireTLS: port === 587,
+      auth: { user, pass },
+      family: 4,
+      lookup: ipv4Lookup,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+      tls: {
+        rejectUnauthorized: false,
+        servername: targetHost,
+      },
     };
+
+    // Config B: Fallback port 587 (TLS/STARTTLS - most reliable on Render/Cloud)
+    const fallbackConfig = {
+      host: targetHost,
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user, pass },
+      family: 4,
+      lookup: ipv4Lookup,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+      tls: {
+        rejectUnauthorized: false,
+        servername: targetHost,
+      },
+    };
+
+    try {
+      const transporterA = nodemailer.createTransport(primaryConfig);
+      await transporterA.verify();
+      return { transporter: transporterA, isTest: false };
+    } catch (errA) {
+      console.warn('[EmailService] Primary SMTP verify failed:', errA.message || errA, '- Attempting Port 587 STARTTLS fallback...');
+      try {
+        const transporterB = nodemailer.createTransport(fallbackConfig);
+        await transporterB.verify();
+        console.log('[EmailService] ✅ Port 587 STARTTLS fallback succeeded!');
+        return { transporter: transporterB, isTest: false };
+      } catch (errB) {
+        console.error('[EmailService] ❌ Fallback SMTP verify also failed:', errB.message || errB);
+        // Return transporterA anyway so sendMail attempts dispatch and logs exact error
+        return { transporter: nodemailer.createTransport(primaryConfig), isTest: false };
+      }
+    }
   }
 
   // Fallback to Ethereal test account for instant testing preview without requiring credentials
