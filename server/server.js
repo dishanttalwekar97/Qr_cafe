@@ -62,6 +62,23 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, message: 'Smart QR Cafe API is running.' });
 });
 
+app.get('/api/test-email', async (req, res) => {
+  const target = req.query.to || process.env.SMTP_USER || 'salesqrcafe@gmail.com';
+  try {
+    const { sendTestEmail } = require('./utils/emailService');
+    const result = await sendTestEmail(target);
+    res.json(result);
+  } catch (err) {
+    console.error('[TestEmail] Error:', err);
+    res.status(500).json({
+      error: err.message || String(err),
+      code: err.code || null,
+      command: err.command || null,
+      response: err.response || null,
+    });
+  }
+});
+
 app.use((req, _res, next) => {
   const error = new Error(`Route not found: ${req.originalUrl}`);
   error.statusCode = 404;

@@ -22,35 +22,46 @@ const getTransporter = async () => {
   // Ensure fresh environment variables are loaded
   dotenv.config({ path: path.join(__dirname, '../.env') });
 
-  const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-  const port = Number(process.env.SMTP_PORT) || 465;
-  const user = String(process.env.SMTP_USER || '').trim();
-  // Strip all spaces from Gmail App Password in case copied with spaces (e.g., "abcd efgh ijkl mnop")
-  const pass = String(process.env.SMTP_PASS || '').trim().replace(/\s+/g, '');
+  const host = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim().replace(/^["']|["']$/g, '');
+  const portStr = String(process.env.SMTP_PORT || '465').trim().replace(/^["']|["']$/g, '');
+  const port = Number(portStr) || 465;
+  const user = String(process.env.SMTP_USER || '').trim().replace(/^["']|["']$/g, '');
+  // Strip all spaces and quotes from Gmail App Password
+  const pass = String(process.env.SMTP_PASS || '').trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
 
   if (user && pass) {
     const isGmail = host.includes('gmail') || user.endsWith('@gmail.com');
-    const targetHost = isGmail ? 'smtp.gmail.com' : host;
-    const isSecure = port === 465;
 
-    const transportConfig = {
-      host: targetHost,
-      port: port,
-      secure: isSecure,
-      auth: { user, pass },
-      family: 4,
-      lookup: ipv4Lookup,
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 20000,
-      tls: {
-        rejectUnauthorized: false,
-        servername: targetHost,
-      },
-    };
+    // Transport configs to try (for Gmail: service: 'gmail' first, then host/port fallback)
+    const primaryConfig = isGmail
+      ? {
+          service: 'gmail',
+          auth: { user, pass },
+          family: 4,
+          lookup: ipv4Lookup,
+          connectionTimeout: 15000,
+          greetingTimeout: 15000,
+          socketTimeout: 20000,
+          tls: { rejectUnauthorized: false },
+        }
+      : {
+          host: host,
+          port: port,
+          secure: port === 465,
+          auth: { user, pass },
+          family: 4,
+          lookup: ipv4Lookup,
+          connectionTimeout: 15000,
+          greetingTimeout: 15000,
+          socketTimeout: 20000,
+          tls: {
+            rejectUnauthorized: false,
+            servername: host,
+          },
+        };
 
     return {
-      transporter: nodemailer.createTransport(transportConfig),
+      transporter: nodemailer.createTransport(primaryConfig),
       isTest: false,
     };
   }
@@ -360,6 +371,43 @@ Thank you for dining with us!
   }
 };
 
+/**
+ * Send a test email for diagnostics
+ */
+const sendTestEmail = async (targetEmail) => {
+  const { transporter, isTest } = await getTransporter();
+  if (!transporter) {
+    throw new Error('Transporter unavailable. Check SMTP environment variables.');
+  }
+
+  const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
+  const user = String(process.env.SMTP_USER || '').trim().replace(/^["']|["']$/g, '');
+  const fromAddress = rawFrom || `"Smart QR Cafe" <${user || 'salesqrcafe@gmail.com'}>`;
+  const to = targetEmail || user || 'salesqrcafe@gmail.com';
+
+  console.log(`[EmailService] Testing SMTP connection to ${to}...`);
+
+  // Verify connection configuration
+  await transporter.verify();
+
+  const info = await transporter.sendMail({
+    from: fromAddress,
+    to,
+    subject: 'Smart QR Cafe - SMTP Test Email',
+    text: 'If you receive this email, your deployment email configuration is working perfectly!',
+    html: '<h2 style="color:#e96918;">Smart QR Cafe Email Test</h2><p>Your deployment SMTP configuration is working!</p>',
+  });
+
+  return {
+    success: true,
+    messageId: info.messageId,
+    isTest,
+    to,
+    previewUrl: isTest ? nodemailer.getTestMessageUrl(info) : null,
+  };
+};
+
 module.exports = {
   sendOrderBillEmail,
+  sendTestEmail,
 };
