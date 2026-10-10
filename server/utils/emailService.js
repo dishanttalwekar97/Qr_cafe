@@ -130,8 +130,10 @@ const sendEmailViaHTTP = async ({ to, subject, html, text, cafeName }) => {
   // 1. Resend HTTP API (Port 443 HTTPS - Free 3,000 emails/mo)
   if (resendKey) {
     console.log(`[EmailService] Dispatching email to ${to} via Resend HTTP API (Port 443)...`);
-    const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
-    const fromAddress = rawFrom || `${cafeName || 'Smart QR Cafe'} <onboarding@resend.dev>`;
+    let fromAddress = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
+    if (!fromAddress || fromAddress.includes('@gmail.com') || fromAddress.includes('@yahoo.com') || fromAddress.includes('@outlook.com') || fromAddress.includes('@hotmail.com')) {
+      fromAddress = `${cafeName || 'Smart QR Cafe'} <onboarding@resend.dev>`;
+    }
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
