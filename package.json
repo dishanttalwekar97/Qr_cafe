@@ -1,4 +1,12 @@
 {
+  "name": "smart-qr-cafe",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "cd client && npm install && npm run build",
+    "vercel-build": "cd client && npm install && npm run build",
+    "start": "cd server && npm start"
+  },
   "dependencies": {
     "cloudinary": "^2.9.0",
     "dotenv": "^17.3.1",
