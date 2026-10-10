@@ -120,6 +120,95 @@ const formatCurrency = (amount) =>
   }).format(Number(amount || 0));
 
 /**
+ * Dispatch email via HTTP API (Resend, Brevo, SendGrid) to bypass cloud SMTP port blocking (Render free tier blocks ports 25, 465, 587).
+ */
+const sendEmailViaHTTP = async ({ to, subject, html, text, cafeName }) => {
+  const resendKey = String(process.env.RESEND_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+  const brevoKey = String(process.env.BREVO_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+  const sendgridKey = String(process.env.SENDGRID_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+
+  // 1. Resend HTTP API (Port 443 HTTPS - Free 3,000 emails/mo)
+  if (resendKey) {
+    console.log(`[EmailService] Dispatching email to ${to} via Resend HTTP API (Port 443)...`);
+    const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
+    const fromAddress = rawFrom || `${cafeName || 'Smart QR Cafe'} <onboarding@resend.dev>`;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [to],
+        subject: subject,
+        html: html,
+        text: text,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(`Resend API Error (${response.status}): ${data.message || JSON.stringify(data)}`);
+    }
+    return { success: true, messageId: data.id, provider: 'Resend' };
+  }
+
+  // 2. Brevo (Sendinblue) HTTP API (Port 443 HTTPS - Free 300 emails/day)
+  if (brevoKey) {
+    console.log(`[EmailService] Dispatching email to ${to} via Brevo HTTP API (Port 443)...`);
+    const senderEmail = String(process.env.SMTP_USER || 'salesqrcafe@gmail.com').trim().replace(/^["']|["']$/g, '');
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': brevoKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: cafeName || 'Smart QR Cafe', email: senderEmail },
+        to: [{ email: to }],
+        subject: subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(`Brevo API Error (${response.status}): ${data.message || JSON.stringify(data)}`);
+    }
+    return { success: true, messageId: data.messageId || 'brevo-sent', provider: 'Brevo' };
+  }
+
+  // 3. SendGrid HTTP API (Port 443 HTTPS)
+  if (sendgridKey) {
+    console.log(`[EmailService] Dispatching email to ${to} via SendGrid HTTP API (Port 443)...`);
+    const senderEmail = String(process.env.SMTP_USER || 'salesqrcafe@gmail.com').trim().replace(/^["']|["']$/g, '');
+    const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${sendgridKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        personalizations: [{ to: [{ email: to }] }],
+        from: { email: senderEmail, name: cafeName || 'Smart QR Cafe' },
+        subject: subject,
+        content: [
+          { type: 'text/plain', value: text },
+          { type: 'text/html', value: html },
+        ],
+      }),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`SendGrid API Error (${response.status}): ${errorText}`);
+    }
+    return { success: true, messageId: 'sendgrid-' + Date.now(), provider: 'SendGrid' };
+  }
+
+  return null; // Return null if no HTTP API key is set (fallback to standard SMTP)
+};
+
+/**
  * Send order bill / receipt email to customer
  * @param {Object} order - Order document
  * @param {String} [overrideCafeName] - Optional override cafe name
@@ -364,15 +453,40 @@ GRAND TOTAL: ${formatCurrency(order.totalPrice)}
 Thank you for dining with us!
     `;
 
+    const subject = `Food Order Bill #${orderIdShort} - ${cafeName}`;
+
+    // Try HTTP API dispatch first (Resend, Brevo, SendGrid - bypasses Render port 465/587 blocking)
+    const httpResult = await sendEmailViaHTTP({
+      to: customerEmail,
+      subject,
+      html,
+      text,
+      cafeName,
+    });
+
+    if (httpResult?.success) {
+      console.log(`[EmailService] ✅ Bill email successfully sent to ${customerEmail} via ${httpResult.provider}. Message ID: ${httpResult.messageId}`);
+      return;
+    }
+
+    const { transporter, isTest } = await getTransporter();
+    if (!transporter) {
+      console.log(`[EmailService] Transporter unavailable. Bill email skipped.`);
+      return;
+    }
+
+    const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
+    const fromAddress = rawFrom || `"${cafeName}" <${process.env.SMTP_USER || 'salesqrcafe@gmail.com'}>`;
+
     const mailOptions = {
       from: fromAddress,
       to: customerEmail,
-      subject: `Food Order Bill #${orderIdShort} - ${cafeName}`,
+      subject,
       text,
       html,
     };
 
-    console.log(`[EmailService] Dispatching email to ${customerEmail}...`);
+    console.log(`[EmailService] Dispatching email to ${customerEmail} via SMTP...`);
     const info = await transporter.sendMail(mailOptions);
 
     if (isTest) {
@@ -397,15 +511,31 @@ Thank you for dining with us!
  * Send a test email for diagnostics
  */
 const sendTestEmail = async (targetEmail) => {
+  const user = String(process.env.SMTP_USER || '').trim().replace(/^["']|["']$/g, '');
+  const to = targetEmail || user || 'salesqrcafe@gmail.com';
+  const subject = 'Smart QR Cafe - Email Test';
+  const html = '<h2 style="color:#e96918;">Smart QR Cafe Email Test</h2><p>Your deployment email configuration is working!</p>';
+  const text = 'Smart QR Cafe Email Test: Your deployment email configuration is working!';
+
+  // Try HTTP API first
+  const httpResult = await sendEmailViaHTTP({ to, subject, html, text, cafeName: 'Smart QR Cafe' });
+  if (httpResult?.success) {
+    return {
+      success: true,
+      messageId: httpResult.messageId,
+      provider: httpResult.provider,
+      to,
+      isTest: false,
+    };
+  }
+
   const { transporter, isTest } = await getTransporter();
   if (!transporter) {
-    throw new Error('Transporter unavailable. Check SMTP environment variables.');
+    throw new Error('Transporter unavailable. Check SMTP environment variables or add RESEND_API_KEY / BREVO_API_KEY.');
   }
 
   const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
-  const user = String(process.env.SMTP_USER || '').trim().replace(/^["']|["']$/g, '');
   const fromAddress = rawFrom || `"Smart QR Cafe" <${user || 'salesqrcafe@gmail.com'}>`;
-  const to = targetEmail || user || 'salesqrcafe@gmail.com';
 
   console.log(`[EmailService] Testing SMTP connection to ${to}...`);
 
@@ -415,9 +545,9 @@ const sendTestEmail = async (targetEmail) => {
   const info = await transporter.sendMail({
     from: fromAddress,
     to,
-    subject: 'Smart QR Cafe - SMTP Test Email',
-    text: 'If you receive this email, your deployment email configuration is working perfectly!',
-    html: '<h2 style="color:#e96918;">Smart QR Cafe Email Test</h2><p>Your deployment SMTP configuration is working!</p>',
+    subject,
+    text,
+    html,
   });
 
   return {
