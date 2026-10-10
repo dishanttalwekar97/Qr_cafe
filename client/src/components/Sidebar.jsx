@@ -54,9 +54,8 @@ function Sidebar({ children, hideSidebar = false }) {
           )}
 
           <aside
-            className={`fixed left-0 top-0 z-50 h-full w-[290px] border-r border-[#35527c] bg-[#1d3356] p-6 text-[#f5f9ff] transition-transform md:translate-x-0 ${
-              open ? 'translate-x-0' : '-translate-x-full'
-            }`}
+            className={`fixed left-0 top-0 z-50 h-full w-[290px] border-r border-[#35527c] bg-[#1d3356] p-6 text-[#f5f9ff] transition-transform md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'
+              }`}
           >
             <div className="mb-8 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -85,10 +84,9 @@ function Sidebar({ children, hideSidebar = false }) {
                   end={to === '/admin'}
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
-                    `group flex items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-tight transition-all ${
-                      isActive
-                        ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] !text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
-                        : '!text-[#d9e6ff] hover:bg-[#29456f] hover:!text-white'
+                    `group flex items-center gap-3 rounded-2xl px-4 py-3 text-base font-semibold leading-tight transition-all ${isActive
+                      ? 'bg-gradient-to-r from-[#ff9330] to-[#ff8122] !text-white shadow-[0_12px_24px_rgba(255,138,38,0.35)]'
+                      : '!text-[#d9e6ff] hover:bg-[#29456f] hover:!text-white'
                     }`
                   }
                 >
