@@ -234,14 +234,6 @@ const sendOrderBillEmail = async (order, overrideCafeName) => {
       cafeName = 'Smart QR Cafe';
     }
 
-    const { transporter, isTest } = await getTransporter();
-    if (!transporter) {
-      console.log(`[EmailService] Transporter unavailable. Bill email skipped.`);
-      return;
-    }
-
-    const rawFrom = String(process.env.SMTP_FROM || '').trim().replace(/^["']|["']$/g, '');
-    const fromAddress = rawFrom || `"${cafeName}" <${process.env.SMTP_USER || 'salesqrcafe@gmail.com'}>`;
     const orderIdShort = String(order._id).slice(-6).toUpperCase();
     const orderDate = new Date(order.createdAt || Date.now()).toLocaleString('en-IN', {
       dateStyle: 'medium',
