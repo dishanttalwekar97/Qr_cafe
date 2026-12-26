@@ -1,0 +1,89 @@
+name: QR Cafe CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - devops-setup
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Verify Docker Installation
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Create Temporary CI Environment
+        run: |
+          cat > server/.env <<EOF
+          PORT=5000
+          NODE_ENV=test
+          MONGO_URI=mongodb://mongodb:27017/qr_cafe
+          JWT_SECRET=$(openssl rand -hex 32)
+          FRONTEND_URL=http://localhost:8080
+          SUPER_ADMIN_USERNAME=ci_admin
+          SUPER_ADMIN_PASSWORD=$(openssl rand -hex 16)
+          EOF
+
+      - name: Create Docker Volumes
+        run: |
+          docker volume create qr-cafe-mongo-data
+          docker volume create qr-cafe-uploads
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build Docker Images
+        run: docker compose build
+
+      - name: Start Application
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Check Running Containers
+        run: docker compose ps
+
+      - name: Test Backend API
+        run: |
+          curl -fsS http://localhost:5002/api/health |
+          jq -e '.ok == true'
+
+      - name: Test Frontend
+        run: |
+          curl -fsS http://localhost:8080/health |
+          grep -q "Frontend is healthy"
+
+      - name: Test Nginx Reverse Proxy
+        run: |
+          curl -fsS http://localhost:8080/api/health |
+          jq -e '.ok == true'
+
+      - name: Verify Nginx Configuration
+        run: docker compose exec -T frontend nginx -t
+
+      - name: Display Logs on Failure
+        if: failure()
+        run: docker compose logs --tail=50
+
+      - name: Stop Containers
+        if: always()
+        run: docker compose down --remove-orphans
+
+      - name: Pipeline Successful
+        run: echo "QR Cafe CI Pipeline completed successfully"
